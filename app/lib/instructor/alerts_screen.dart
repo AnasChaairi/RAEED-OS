@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../auth/phone.dart';
+import '../notifications/announcements.dart';
+import '../notifications/inbox.dart';
 import '../setup/setup_repository.dart';
 import '../setup/widgets.dart';
 import '../theme/raeed_theme.dart';
@@ -9,7 +11,40 @@ import '../widgets/form_error.dart';
 import 'models.dart';
 import 'widgets.dart';
 
-/// The التنبيهات tab: open alerts first, each with its next action, then the ones closed
+/// The التنبيهات tab of instructors and supervisors: the absence alerts, then the إخبارات العامة.
+class NewsAndAlertsTab extends StatelessWidget {
+  const NewsAndAlertsTab({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final news = InboxScope.of(context)?.unreadAnnouncements.length ?? 0;
+    return DefaultTabController(
+      length: 2,
+      child: Column(
+        children: [
+          TabBar(
+            tabs: [
+              const Tab(key: Key('subtab-alerts'), text: 'تنبيهات الغياب'),
+              Tab(
+                key: const Key('subtab-news'),
+                child: Badge(
+                  isLabelVisible: news > 0,
+                  backgroundColor: RaeedColors.error,
+                  label: Text('$news'),
+                  offset: const Offset(14, -4),
+                  child: const Text('الإخبارات العامة'),
+                ),
+              ),
+            ],
+          ),
+          const Expanded(child: TabBarView(children: [AlertsTab(), AnnouncementsList()])),
+        ],
+      ),
+    );
+  }
+}
+
+/// The absence alerts: open alerts first, each with its next action, then the ones closed
 /// this month. Shared between co-instructors, so whoever calls first closes it for both.
 class AlertsTab extends StatelessWidget {
   const AlertsTab({super.key});

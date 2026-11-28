@@ -70,26 +70,28 @@ class Announcement {
 
 /// The «الإخبارات العامة» tab of the notifications screen.
 class AnnouncementsList extends StatelessWidget {
-  const AnnouncementsList({super.key, required this.canPublish, this.fresh = const {}});
+  const AnnouncementsList({super.key, this.canPublish = false, this.padding = const EdgeInsets.fromLTRB(16, 16, 16, 32)});
 
+  /// The مشرف العام: the button for a new one, and who each one went to.
   final bool canPublish;
-
-  /// Notification ids that were unread when the screen opened.
-  final Set<String> fresh;
+  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
-    final store = InboxScope.of(context)!;
+    final store = InboxScope.of(context);
+    // Tests started without notifications.
+    if (store == null) return const SizedBox.shrink();
     final text = Theme.of(context).textTheme;
     final list = store.announcements;
-    final freshIds = {
-      for (final n in store.items)
-        if (n.isAnnouncement && fresh.contains(n.id)) n.announcementId,
-    };
+    // New until opened.
+    final freshIds = {for (final n in store.unreadAnnouncements) n.announcementId};
+    if (!store.announcementsLoaded && !store.announcementsFailed) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => store.loadAnnouncements());
+    }
     return RefreshIndicator(
       onRefresh: store.loadAnnouncements,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+        padding: padding,
         children: [
           if (canPublish) ...[
             FilledButton.icon(
@@ -481,10 +483,7 @@ class AnnouncementBanner extends StatelessWidget {
           if (a != null) {
             await openAnnouncement(context, a, canDelete: canDelete);
           } else {
-            await Navigator.push<void>(
-              context,
-              MaterialPageRoute(builder: (_) => NotificationsScreen(canPublish: canDelete, openAnnouncements: true)),
-            );
+            await store.markAnnouncementRead(n.announcementId);
           }
         },
         child: Padding(
@@ -516,6 +515,87 @@ class AnnouncementBanner extends StatelessWidget {
                 tooltip: 'لاحقاً',
                 onPressed: () => store.markAnnouncementRead(n.announcementId),
                 icon: const Icon(Icons.close, size: 20),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The مشرف العام's page for the إخبارات العامة: publish a new one, see and delete the others.
+class AnnouncementsScreen extends StatelessWidget {
+  const AnnouncementsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('الإخبارات العامة')),
+        body: const AnnouncementsList(canPublish: true),
+      );
+}
+
+/// On the مشرف العام's dashboard: the latest إخبار and the button for a new one.
+class AnnouncementsDashboardCard extends StatelessWidget {
+  const AnnouncementsDashboardCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final store = InboxScope.of(context);
+    if (store == null) return const SizedBox.shrink();
+    if (!store.announcementsLoaded && !store.announcementsFailed) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => store.loadAnnouncements());
+    }
+    final latest = store.announcements.isEmpty ? null : store.announcements.first;
+    final text = Theme.of(context).textTheme;
+    void openAll() => Navigator.push<void>(context, MaterialPageRoute(builder: (_) => const AnnouncementsScreen()));
+    return Card(
+      key: const Key('announcements-card'),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: openAll,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: const BoxDecoration(gradient: RaeedColors.star, shape: BoxShape.circle),
+                    child: const Icon(Icons.campaign, color: Colors.white),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('الإخبارات العامة', style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                        Text(
+                          latest == null
+                              ? 'أخبر أولياء الأمور والمؤطرين بجديد الأكاديمية.'
+                              : 'آخر إخبار: ${latest.title} · ${notificationTime(latest.createdAt)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: text.bodySmall?.copyWith(color: RaeedColors.grey),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_left, color: RaeedColors.grey),
+                ],
+              ),
+              const SizedBox(height: 10),
+              FilledButton.icon(
+                key: const Key('dashboard-new-announcement'),
+                onPressed: () => Navigator.push<void>(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ComposeAnnouncementScreen()),
+                ),
+                icon: const Icon(Icons.campaign),
+                label: const Text('إخبار عام جديد'),
               ),
             ],
           ),

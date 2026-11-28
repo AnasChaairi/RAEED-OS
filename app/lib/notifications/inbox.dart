@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -75,6 +73,10 @@ class AppNotification {
 
   /// The bottom tab of [role] that this notification is about, if any.
   int? tabFor(AppRole role) => switch ((role, kind)) {
+        (AppRole.parent, 'announcement') => 3,
+        (AppRole.supervisor, 'announcement') => 4,
+        (AppRole.instructor, 'announcement') => 3,
+        (AppRole.advisor, 'announcement') => 0,
         (AppRole.parent, 'child_message' || 'child_message_reply' || 'child_message_like') => 1,
         (AppRole.parent, 'homework_assigned' || 'homework_changed' || 'homework_reminder' || 'homework_cancelled') => 2,
         (AppRole.parent, _) => 0,
@@ -284,13 +286,17 @@ class InboxStore extends ChangeNotifier {
   }
 
   /// With [keepMessages], notes and replies stay unread until their conversation is opened.
-  Future<void> markAllRead({bool keepMessages = false}) async {
-    final ids = [for (final n in _items) if (!n.read && !(keepMessages && n.isMessage)) n.id];
+  /// With [keepAnnouncements], a إخبار عام stays unread until it is opened.
+  Future<void> markAllRead({bool keepMessages = false, bool keepAnnouncements = false}) async {
+    final ids = [
+      for (final n in _items)
+        if (!n.read && !(keepMessages && n.isMessage) && !(keepAnnouncements && n.isAnnouncement)) n.id,
+    ];
     if (ids.isEmpty) return;
     _items = [for (final n in _items) ids.contains(n.id) ? n.asRead() : n];
     notifyListeners();
     try {
-      await _repo.markRead(keepMessages ? ids : null);
+      await _repo.markRead(keepMessages || keepAnnouncements ? ids : null);
     } catch (_) {
       // Offline: they show as unread again on the next load.
     }
@@ -339,62 +345,34 @@ class NotificationBell extends StatelessWidget {
   }
 }
 
-/// The person's notifications, newest first, and the إخبارات العامة in a second tab. Opening
-/// it marks the notifications read (with [keepMessages], all but the notes and replies).
-/// Pops with the notification tapped, if any. With [canPublish] (the مشرف العام) the second
-/// tab has the button for a new إخبار عام.
+/// The person's notifications, newest first. Opening it marks them read (with
+/// [keepMessages], all but the notes and replies). Pops with the notification tapped, if any.
+/// The إخبارات العامة are listed here too, but are read in each role's own place for them.
 class NotificationsScreen extends StatefulWidget {
-  const NotificationsScreen({super.key, this.keepMessages = false, this.canPublish = false, this.openAnnouncements = false});
+  const NotificationsScreen({super.key, this.keepMessages = false});
 
   final bool keepMessages;
-  final bool canPublish;
-
-  /// Start on the إخبارات العامة tab.
-  final bool openAnnouncements;
 
   @override
   State<NotificationsScreen> createState() => _NotificationsScreenState();
 }
 
-class _NotificationsScreenState extends State<NotificationsScreen> with SingleTickerProviderStateMixin {
+class _NotificationsScreenState extends State<NotificationsScreen> {
   /// Unread when the screen opened: they stay highlighted while it is open.
   late final Set<String> _fresh;
-  late final TabController _tabs;
 
   @override
   void initState() {
     super.initState();
     final store = InboxScope.read(context)!;
     _fresh = {for (final n in store.items) if (!n.read) n.id};
-    final news = widget.openAnnouncements || store.unreadAnnouncements.isNotEmpty;
-    _tabs = TabController(length: 2, vsync: this, initialIndex: news ? 1 : 0);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      unawaited(store.loadAnnouncements());
       await store.load();
       if (!mounted) return;
       setState(() => _fresh.addAll([for (final n in store.items) if (!n.read) n.id]));
-      await store.markAllRead(keepMessages: widget.keepMessages);
+      // A إخبار عام stays new until it is opened where it lives.
+      await store.markAllRead(keepMessages: widget.keepMessages, keepAnnouncements: true);
     });
-  }
-
-  @override
-  void dispose() {
-    _tabs.dispose();
-    super.dispose();
-  }
-
-  Future<void> _tap(AppNotification n) async {
-    if (!n.isAnnouncement) {
-      Navigator.pop(context, n);
-      return;
-    }
-    final store = InboxScope.read(context)!;
-    final a = store.announcement(n.announcementId);
-    if (a == null) {
-      _tabs.animateTo(1);
-      return;
-    }
-    await openAnnouncement(context, a, canDelete: widget.canPublish);
   }
 
   @override
@@ -402,79 +380,54 @@ class _NotificationsScreenState extends State<NotificationsScreen> with SingleTi
     final store = InboxScope.of(context)!;
     final text = Theme.of(context).textTheme;
     final items = store.items;
-    final freshNews = [for (final n in items) if (n.isAnnouncement && _fresh.contains(n.id)) n].length;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('الإشعارات'),
-        bottom: TabBar(
-          controller: _tabs,
-          tabs: [
-            const Tab(key: Key('tab-notifications'), text: 'الإشعارات'),
-            Tab(
-              key: const Key('tab-announcements'),
-              child: Badge(
-                isLabelVisible: freshNews > 0,
-                backgroundColor: RaeedColors.error,
-                label: Text('$freshNews'),
-                offset: const Offset(14, -4),
-                child: const Text('الإخبارات العامة'),
-              ),
-            ),
-          ],
-        ),
-      ),
-      body: TabBarView(
-        controller: _tabs,
-        children: [
-          RefreshIndicator(
-            onRefresh: store.load,
-            child: items.isEmpty
-                ? ListView(
-                    children: [
-                      const SizedBox(height: 120),
-                      Icon(Icons.notifications_none, size: 56, color: RaeedColors.grey.withValues(alpha: 0.6)),
-                      const SizedBox(height: 12),
-                      Text(
-                        store.loading
-                            ? 'جارٍ التحميل…'
-                            : store.failed
-                                ? 'تعذّر تحميل الإشعارات. اسحب للأسفل للمحاولة مجدداً.'
-                                : 'لا توجد إشعارات بعد.',
-                        textAlign: TextAlign.center,
-                        style: text.bodyMedium?.copyWith(color: RaeedColors.grey),
-                      ),
-                    ],
-                  )
-                : ListView.separated(
-                    itemCount: items.length,
-                    separatorBuilder: (_, _) => const Divider(height: 1),
-                    itemBuilder: (context, i) {
-                      final n = items[i];
-                      final fresh = _fresh.contains(n.id);
-                      final color = n.isAnnouncement ? RaeedColors.starEnd : RaeedColors.blue;
-                      return ListTile(
-                        key: Key('notification-${n.id}'),
-                        tileColor: fresh ? color.withValues(alpha: 0.07) : null,
-                        leading: CircleAvatar(
-                          backgroundColor: color.withValues(alpha: 0.14),
-                          child: Icon(n.icon, color: color, size: 20),
-                        ),
-                        title: Text(n.title, style: fresh ? const TextStyle(fontWeight: FontWeight.w700) : null),
-                        subtitle: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (n.body.isNotEmpty) Text(n.body, maxLines: 3, overflow: TextOverflow.ellipsis),
-                            const SizedBox(height: 2),
-                            Text(notificationTime(n.createdAt), style: text.bodySmall?.copyWith(color: RaeedColors.grey)),
-                          ],
-                        ),
-                        onTap: () => _tap(n),
-                      );
-                    },
+      appBar: AppBar(title: const Text('الإشعارات')),
+      body: RefreshIndicator(
+        onRefresh: store.load,
+        child: items.isEmpty
+            ? ListView(
+                children: [
+                  const SizedBox(height: 120),
+                  Icon(Icons.notifications_none, size: 56, color: RaeedColors.grey.withValues(alpha: 0.6)),
+                  const SizedBox(height: 12),
+                  Text(
+                    store.loading
+                        ? 'جارٍ التحميل…'
+                        : store.failed
+                            ? 'تعذّر تحميل الإشعارات. اسحب للأسفل للمحاولة مجدداً.'
+                            : 'لا توجد إشعارات بعد.',
+                    textAlign: TextAlign.center,
+                    style: text.bodyMedium?.copyWith(color: RaeedColors.grey),
                   ),
-          ),
-          AnnouncementsList(canPublish: widget.canPublish, fresh: _fresh),
-        ],
+                ],
+              )
+            : ListView.separated(
+                itemCount: items.length,
+                separatorBuilder: (_, _) => const Divider(height: 1),
+                itemBuilder: (context, i) {
+                  final n = items[i];
+                  final fresh = _fresh.contains(n.id);
+                  final color = n.isAnnouncement ? RaeedColors.starEnd : RaeedColors.blue;
+                  return ListTile(
+                    key: Key('notification-${n.id}'),
+                    tileColor: fresh ? color.withValues(alpha: 0.07) : null,
+                    leading: CircleAvatar(
+                      backgroundColor: color.withValues(alpha: 0.14),
+                      child: Icon(n.icon, color: color, size: 20),
+                    ),
+                    title: Text(n.title, style: fresh ? const TextStyle(fontWeight: FontWeight.w700) : null),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (n.body.isNotEmpty) Text(n.body, maxLines: 3, overflow: TextOverflow.ellipsis),
+                        const SizedBox(height: 2),
+                        Text(notificationTime(n.createdAt), style: text.bodySmall?.copyWith(color: RaeedColors.grey)),
+                      ],
+                    ),
+                    onTap: () => Navigator.pop(context, n),
+                  );
+                },
+              ),
       ),
     );
   }
