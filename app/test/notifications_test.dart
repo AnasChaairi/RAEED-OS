@@ -137,7 +137,7 @@ void main() {
     final store = InboxStore(repo);
     await tester.pumpWidget(InboxScope(
       store: store,
-      child: const MaterialApp(home: NotificationsScreen(canPublish: true, openAnnouncements: true)),
+      child: const MaterialApp(home: AnnouncementsScreen()),
     ));
     await tester.pumpAndSettle();
     expect(find.text('لا توجد إخبارات عامة بعد.'), findsOneWidget);
@@ -193,5 +193,26 @@ void main() {
     expect(find.text('حفل نهاية السنة'), findsOneWidget);
     expect(store.unreadAnnouncements, isEmpty);
     expect(find.byKey(const Key('delete-announcement')), findsNothing);
+  });
+
+  testWidgets('the bell leaves a إخبار عام new until it is opened in التنبيهات', (tester) async {
+    final repo = FakeNotificationsRepository()
+      ..news.add(Announcement(id: 'x1', title: 'حفل', body: 'حفل نهاية السنة', createdAt: DateTime.now()))
+      ..items.addAll([note('o1', 'announcement', announcement: 'x1'), note('b', 'session_cancelled')]);
+    final store = InboxStore(repo);
+    await store.load();
+    await tester.pumpWidget(InboxScope(store: store, child: const MaterialApp(home: NotificationsScreen())));
+    await tester.pumpAndSettle();
+    expect(store.unread, 1);
+    expect(store.unreadAnnouncements.single.id, 'o1');
+    expect(note('o1', 'announcement').tabFor(AppRole.parent), 3);
+    expect(note('o1', 'announcement').tabFor(AppRole.supervisor), 4);
+
+    await tester.pumpWidget(InboxScope(store: store, child: const MaterialApp(home: Scaffold(body: AnnouncementsList()))));
+    await tester.pumpAndSettle();
+    expect(find.text('جديد'), findsOneWidget);
+    await tester.tap(find.text('حفل'));
+    await tester.pumpAndSettle();
+    expect(store.unreadAnnouncements, isEmpty);
   });
 }

@@ -109,10 +109,18 @@ class _HomeShellState extends State<HomeShell> {
     if (widget.role == AppRole.parent && i == _messagesTab) InboxScope.read(context)?.markMessagesRead();
   }
 
-  /// The unread notes and replies on the messages tab.
+  /// The التنبيهات tab, where the إخبارات العامة are.
+  int? get _newsTab => switch (widget.role) {
+        AppRole.parent || AppRole.instructor => 3,
+        AppRole.supervisor => 4,
+        AppRole.advisor => null,
+      };
+
+  /// The unread notes and replies on the messages tab, the unread إخبارات on التنبيهات.
   Widget _withCount(int i, Widget icon) {
-    if (i != _messagesTab) return icon;
-    final n = InboxScope.of(context)?.unreadMessages() ?? 0;
+    if (i != _messagesTab && i != _newsTab) return icon;
+    final inbox = InboxScope.of(context);
+    final n = i == _newsTab ? inbox?.unreadAnnouncements.length ?? 0 : inbox?.unreadMessages() ?? 0;
     return Badge(
       key: Key('tab-count-$i'),
       isLabelVisible: n > 0,
@@ -126,10 +134,7 @@ class _HomeShellState extends State<HomeShell> {
     final tapped = await Navigator.push<AppNotification>(
       context,
       MaterialPageRoute(
-        builder: (_) => NotificationsScreen(
-          keepMessages: _messagesTab != null,
-          canPublish: widget.role == AppRole.advisor,
-        ),
+        builder: (_) => NotificationsScreen(keepMessages: _messagesTab != null),
       ),
     );
     if (!mounted || tapped == null) return;
@@ -183,16 +188,17 @@ class _HomeShellState extends State<HomeShell> {
         (AppRole.instructor, 0) => const TodayTab(),
         (AppRole.instructor, 1) => const SessionsTab(),
         (AppRole.instructor, 2) => const MyGroupsTab(),
-        (AppRole.instructor, 3) => const AlertsTab(),
+        (AppRole.instructor, 3) => const NewsAndAlertsTab(),
         (AppRole.supervisor, 0) => const SessionsTab(),
         (AppRole.supervisor, 1) => const MyGroupsTab(),
         (AppRole.supervisor, 2) => const SupervisorChannelTab(),
         (AppRole.supervisor, 3) => const ObservationsTab(),
-        (AppRole.supervisor, 4) => const AlertsTab(),
+        (AppRole.supervisor, 4) => const NewsAndAlertsTab(),
         (AppRole.parent, 0) => const ParentScheduleTab(),
         (AppRole.parent, 1) => const ParentMessagesTab(),
         (AppRole.parent, 2) => const ParentHomeworkTab(),
-        (AppRole.parent, 3) => const ParentAccountTab(),
+        (AppRole.parent, 3) => const AnnouncementsList(),
+        (AppRole.parent, 4) => const ParentAccountTab(),
         _ => EmptyTab(tab: widget.role.tabs[i]),
       };
 
