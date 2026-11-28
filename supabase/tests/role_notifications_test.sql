@@ -37,7 +37,7 @@ $$;
 
 set role authenticated;
 
-\echo '=== S plans a حصة, picking I (expect A session_created, I session_assigned, G session_created; not S, not J)'
+\echo '=== S plans a حصة, picking I (expect A session_created, I session_assigned, G session_created; S too, as the one who did it; not J)'
 set test.uid = '00000000-0000-0000-0000-000000000005';
 select create_sessions('10000000-0000-0000-0000-000000000001',
   jsonb_build_object('title','حصة 1','start_time','10:00','end_time','11:30','floor',0,'place','samae'),
@@ -49,14 +49,14 @@ select update_sessions(:'s1', jsonb_build_object('title','حصة 1','session_dat
   'start_time','10:00','end_time','11:30','floor',0,'place','samae'), false, array['00000000-0000-0000-0000-000000000008']::uuid[]);
 select * from step();
 
-\echo '=== G (advisor) plans a series for the whole فئة (expect A, I, J, S session_created; not G)'
+\echo '=== G (advisor) plans a series for the whole فئة (expect A, I, J, S session_created; G sees nothing as an advisor of an advisor-made حصة)'
 set test.uid = '00000000-0000-0000-0000-000000000009';
 select create_sessions('10000000-0000-0000-0000-000000000001',
   jsonb_build_object('title','سلسلة','start_time','15:00','end_time','16:00','floor',0,'place','samae'),
   array[current_date + 4, current_date + 11], array[1]::smallint[], '[]', null) as s2 \gset
 select * from step();
 
-\echo '=== J writes an observation on s1 (expect I, S, G session_observation; not J)'
+\echo '=== J writes an observation on s1 (expect I, S, G session_observation; J too, as the writer)'
 set test.uid = '00000000-0000-0000-0000-000000000008';
 insert into session_observations(session_id, author_id, body) values (:'s1', '00000000-0000-0000-0000-000000000008', 'الأطفال متحمسون');
 select * from step();
@@ -117,7 +117,7 @@ select * from step();
 select delete_activity(:'a1');
 select * from step();
 
-\echo '=== G cancels s1 (expect J session_cancelled, S session_cancelled, not G)'
+\echo '=== G cancels s1 (expect J session_cancelled, S session_cancelled, G too, as the one who cancelled)'
 set test.uid = '00000000-0000-0000-0000-000000000009';
 reset role;
 update sessions set session_date = current_date + 3 where id = :'s1';
@@ -126,7 +126,7 @@ select cancel_sessions(:'s1', 'مطر', false);
 select * from step();
 set test.uid = '00000000-0000-0000-0000-000000000005';
 
-\echo '=== S deletes the coming series (expect one session_cancelled each for A, I, J, G; not S)'
+\echo '=== S deletes the coming series (expect one session_cancelled each for A, I, J, G; S too, as the one who deleted)'
 delete from sessions where id = :'s2' or series_id = (select series_id from sessions where id = :'s2');
 select * from step();
 

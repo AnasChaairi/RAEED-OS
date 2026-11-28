@@ -40,14 +40,14 @@ end $$;
 
 set role authenticated;
 set test.uid = '00000000-0000-0000-0000-000000000009';
-select check_eq('everyone count', publish_announcement('للجميع', 'نص', '{}')::text, '5');
-select check_eq('everyone', got('للجميع'), 'A,H,I,S,T');
+select check_eq('everyone count', publish_announcement('للجميع', 'نص', '{}')::text, '6');
+select check_eq('everyone', got('للجميع'), 'A,G,H,I,S,T');
 select check_eq('parents', publish_announcement('للأولياء', 'نص', array['parent'])::text, '1');
 select check_eq('parents got', got('للأولياء'), 'A');
 select publish_announcement('للمؤطرين', 'نص', array['instructor']);
 select check_eq('instructors (not the supervisor-only S)', got('للمؤطرين'), 'I,T');
 select publish_announcement('للمشرفين', 'نص', array['category_supervisor', 'advisor']);
-select check_eq('supervisors + advisors', got('للمشرفين'), 'H,S,T');
+select check_eq('supervisors + advisors, the author G too', got('للمشرفين'), 'G,H,S,T');
 select check_eq('two roles stored as picked',
   (select audience::text from announcements where title = 'للمشرفين'), '{category_supervisor,advisor}');
 select publish_announcement('كل الأدوار', 'نص', array['parent', 'instructor', 'category_supervisor', 'advisor']);
