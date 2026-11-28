@@ -413,3 +413,10 @@ enabled = true
 # formatted with uppercase keywords, indent 2, max width 180, trailing commas,
 # and column/key alignment. Set to "null" to emit raw, unformatted SQL.
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}"
+
+# The database wakes send-notifications through pg_net with no sign-in header (the trigger on
+# notification_outbox and the 'send-notifications' cron job), so the platform must not ask for
+# a JWT. Without this, every wake is refused with 401 and no push is ever sent. The function
+# only drains the queue and takes no input.
+[functions.send-notifications]
+verify_jwt = false

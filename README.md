@@ -41,3 +41,7 @@ The database wakes `send-notifications` at the URL in the Vault secret `project_
 ```sql
 select vault.create_secret('https://<project-ref>.supabase.co', 'project_url');
 ```
+
+Deploy the function with JWT checks off, since the database calls it without signing in (`supabase/config.toml` already says so for `supabase functions deploy`; in the dashboard, turn off "Verify JWT" on the function), and save the Firebase key as the secret `FCM_SERVICE_ACCOUNT` (see `app/README.md`).
+
+When notifications do not arrive, run `supabase/diagnostics/check-notifications.sql` in the SQL Editor. It changes nothing and lists each step: migrations, `project_url`, cron jobs, what was queued and pushed, registered phones, and what `send-notifications` answered (401 means JWT checks are on; `"configured":false` means `FCM_SERVICE_ACCOUNT` is missing).
