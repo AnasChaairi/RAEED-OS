@@ -283,12 +283,13 @@ void main() {
     expect(find.text('حفظ سورة الملك'), findsOneWidget);
   });
 
-  testWidgets('a notification while the app is open shows and refreshes the schedule', (tester) async {
+  testWidgets('a notification while the app is open refreshes the schedule', (tester) async {
     final o = await openParent(tester);
     final before = o.repo.loads;
     o.push.controller.add(const PushMessage(title: 'تغيير موعد · آدم', body: 'مراجعة الحفظ · 10/02 · 17:30 بدل 17:00'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('تغيير موعد · آدم'), findsOneWidget);
+    // The phone's notification bar shows it (FirebasePush), not a message inside the app.
+    expect(find.textContaining('تغيير موعد · آدم'), findsNothing);
     expect(o.repo.loads, before + 1);
   });
 

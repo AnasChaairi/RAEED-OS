@@ -88,11 +88,9 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   /// A notification while the app is open: show it, and fetch what it is about.
+  /// The phone's notification bar shows it; here the screens pick up what changed.
   void _showPush(PushMessage m) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(m.body.isEmpty ? m.title : '${m.title}\n${m.body}')),
-    );
     _refreshRole();
   }
 

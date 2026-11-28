@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config.dart';
@@ -32,7 +33,8 @@ enum PushState {
 abstract class PushService extends ChangeNotifier {
   PushState get state;
 
-  /// Notifications that arrive while the app is open; the phone shows the others itself.
+  /// Notifications that arrive while the app is open, so screens can refresh. They are shown
+  /// in the phone's notification bar either way.
   Stream<PushMessage> get messages;
 
   /// Asks for permission if needed and registers this phone for the signed-in person.
@@ -67,6 +69,62 @@ class FirebasePush extends PushService {
   PushState _state = PushState.unknown;
   String? _token;
   bool _started = false;
+
+  /// The Android channel every notification goes through. High importance, so it pops up
+  /// at the top of the screen with sound. Its id is also in AndroidManifest.xml, for the
+  /// notifications the phone shows itself while the app is closed.
+  static const _channel = AndroidNotificationChannel(
+    'raeed_alerts',
+    'تنبيهات رائد',
+    description: 'الحصص، الغيابات، الملاحظات والإخبارات',
+    importance: Importance.high,
+  );
+  final _local = FlutterLocalNotificationsPlugin();
+  int _shown = 0;
+
+  Future<void> _startLocal() async {
+    await _local.initialize(
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings('ic_stat_raeed'),
+        iOS: DarwinInitializationSettings(
+          requestAlertPermission: false,
+          requestBadgePermission: false,
+          requestSoundPermission: false,
+        ),
+      ),
+    );
+    await _local
+        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+        ?.createNotificationChannel(_channel);
+    // iPhone shows the notification itself while the app is open.
+    await FirebaseMessaging.instance
+        .setForegroundNotificationPresentationOptions(alert: true, badge: true, sound: true);
+  }
+
+  /// Android shows nothing for a push that arrives while the app is open, so the app puts
+  /// it in the notification bar itself.
+  Future<void> _showOnPhone(String title, String body) async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await _local.show(
+        id: _shown++ % 1000,
+        title: title,
+        body: body,
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            _channel.id,
+            _channel.name,
+            channelDescription: _channel.description,
+            importance: Importance.high,
+            priority: Priority.high,
+            styleInformation: BigTextStyleInformation(body),
+          ),
+        ),
+      );
+    } catch (e) {
+      debugPrint('push show failed: $e');
+    }
+  }
 
   /// Starts Firebase when this build has a project. Returns [NoPush] otherwise, or when
   /// Firebase fails to start.
@@ -108,9 +166,12 @@ class FirebasePush extends PushService {
       if (_state != PushState.on) return;
       if (!_started) {
         _started = true;
+        await _startLocal();
         FirebaseMessaging.onMessage.listen((m) {
           final n = m.notification;
-          if (n != null) _messages.add(PushMessage(title: n.title ?? '', body: n.body ?? ''));
+          if (n == null) return;
+          _showOnPhone(n.title ?? '', n.body ?? '');
+          _messages.add(PushMessage(title: n.title ?? '', body: n.body ?? ''));
         });
         messaging.onTokenRefresh.listen(_save);
       }
