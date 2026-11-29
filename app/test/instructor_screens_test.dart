@@ -267,8 +267,8 @@ void main() {
     final form = find.descendant(of: find.byType(SessionFormScreen), matching: find.byType(Scrollable)).first;
     await tester.enterText(find.byKey(const Key('session-title')), 'حفظ سورة النبأ');
     await tester.pump();
-    await tester.scrollUntilVisible(find.textContaining('تغيير موعد · آدم'), 300, scrollable: form);
-    expect(find.textContaining('تغيير موعد · آدم'), findsOneWidget, reason: 'the parent notification preview');
+    await tester.scrollUntilVisible(find.textContaining('لن يصل إشعار لأولياء الأمور'), 300, scrollable: form);
+    expect(find.textContaining('تغيير موعد · آدم'), findsNothing, reason: 'a new title does not notify parents');
     await tester.scrollUntilVisible(find.byKey(const Key('save-session')), 300, scrollable: form);
     await tester.ensureVisible(find.byKey(const Key('save-session')));
     await tester.tap(find.byKey(const Key('save-session')));

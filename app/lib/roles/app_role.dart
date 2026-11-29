@@ -57,9 +57,9 @@ enum AppRole {
           ],
         AppRole.parent => const [
             RoleTab('جدول أطفالي', Icons.event_note_outlined, Icons.event_note),
-            RoleTab('الملاحظات', Icons.forum_outlined, Icons.forum),
+            RoleTab('رسائل', Icons.forum_outlined, Icons.forum),
             RoleTab('الواجبات', Icons.assignment_outlined, Icons.assignment),
-            RoleTab('التنبيهات', Icons.notifications_outlined, Icons.notifications),
+            RoleTab('إخبارات', Icons.campaign_outlined, Icons.campaign),
             RoleTab('حسابي', Icons.person_outline, Icons.person),
           ],
       };

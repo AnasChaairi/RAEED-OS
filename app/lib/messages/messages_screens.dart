@@ -98,7 +98,7 @@ mixin _MessagesLoader<T extends StatefulWidget> on State<T> {
   }
 }
 
-/// The parent's الملاحظات tab: what the category supervisor wrote about their children.
+/// The parent's رسائل tab: what the category supervisor wrote about their children.
 class ParentMessagesTab extends StatefulWidget {
   const ParentMessagesTab({super.key});
 
@@ -114,7 +114,7 @@ class _ParentMessagesTabState extends State<ParentMessagesTab> with _MessagesLoa
   Widget build(BuildContext context) {
     final me = SessionScope.of(context).profile?.id;
     return list(
-      empty: 'لا ملاحظات بعد. حين يكتب مشرف الفئة ملاحظة عن طفلك تظهر هنا ويصلك إشعار.',
+      empty: 'لا رسائل بعد. حين يكتب مشرف الفئة رسالة عن طفلك تظهر هنا ويصلك إشعار.',
       build: (items) => [
         for (final m in items) MessageCard(message: m, me: me, showChild: true, actions: _actions(m, me)),
       ],
