@@ -670,7 +670,7 @@ class _ActivityFormScreenState extends State<ActivityFormScreen> {
               FilledButton(
                 key: const Key('save-activity'),
                 onPressed: _busy ? null : _save,
-                child: _busy ? const ButtonSpinner() : const Text('حفظ وإشعار أولياء الأمور'),
+                child: _busy ? const ButtonSpinner() : const Text('حفظ وإشعار'),
               ),
             ],
           ),

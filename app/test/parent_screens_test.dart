@@ -376,7 +376,7 @@ void main() {
         ),
       );
     await openParent(tester, messages: messages);
-    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('الملاحظات')));
+    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('رسائل')));
     await tester.pumpAndSettle();
     expect(find.text('آدم شارك اليوم بحماس في المسرح'), findsOneWidget);
     await tester.tap(find.byKey(const Key('like-m1')));

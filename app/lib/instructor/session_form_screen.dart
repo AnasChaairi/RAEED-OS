@@ -61,6 +61,22 @@ class _SessionFormScreenState extends State<SessionFormScreen> {
 
   bool get _editing => widget.session != null;
 
+  /// Whether this edit changes the day, time or place, the only edits parents are told about.
+  /// Title, instructors, materials or the reminder switch change nothing for them.
+  bool get _moved {
+    final i = _initial;
+    if (i == null) return true;
+    String? norm(String? v) => (v == null || v.trim().isEmpty) ? null : v.trim();
+    return _date != i.date ||
+        _start != i.start ||
+        _end != i.end ||
+        _place != i.place ||
+        _floor != (i.floor ?? 0) ||
+        norm(_address.text) != norm(i.address) ||
+        norm(_pickupPlace.text) != norm(i.pickupPlace) ||
+        _pickupTime != i.pickupTime;
+  }
+
   @override
   void dispose() {
     for (final c in [_title, _address, _mapUrl, _dropoffPlace, _pickupPlace, _materialLabel, _materialUrl]) {
@@ -434,13 +450,17 @@ class _SessionFormScreenState extends State<SessionFormScreen> {
                   ),
                 ),
               const SectionLabel('ما سيصل لأولياء الأمور'),
-              _Preview(text: _previewText(data), parents: _groupId == null ? 0 : data.parentCount(_groupId!)),
+              _Preview(
+                text: _previewText(data),
+                parents: _groupId == null ? 0 : data.parentCount(_groupId!),
+                silent: _editing && !_moved,
+              ),
               if (_error != null) ...[const SizedBox(height: 12), FormError(_error!)],
               const SizedBox(height: 20),
               FilledButton(
                 key: const Key('save-session'),
                 onPressed: _busy ? null : _save,
-                child: _busy ? const ButtonSpinner() : const Text('حفظ وإشعار أولياء الأمور'),
+                child: _busy ? const ButtonSpinner() : const Text('حفظ وإشعار'),
               ),
             ],
           ),
@@ -526,14 +546,29 @@ class _InstructorPicker extends StatelessWidget {
 }
 
 class _Preview extends StatelessWidget {
-  const _Preview({required this.text, required this.parents});
+  const _Preview({required this.text, required this.parents, this.silent = false});
 
   final String text;
   final int parents;
 
+  /// An edit that keeps the day, time and place: parents are not notified.
+  final bool silent;
+
   @override
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme;
+    if (silent) {
+      return Container(
+        key: const Key('notification-preview'),
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(color: RaeedColors.surfaceAlt, borderRadius: BorderRadius.circular(12)),
+        child: Text(
+          'لن يصل إشعار لأولياء الأمور: يُشعَرون فقط إذا تغيّر اليوم أو الوقت أو المكان. '
+          'المؤطرون المعنيون يُشعَرون بتعيينهم.',
+          style: style.bodyMedium,
+        ),
+      );
+    }
     return Container(
       key: const Key('notification-preview'),
       padding: const EdgeInsets.all(10),
