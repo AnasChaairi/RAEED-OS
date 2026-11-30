@@ -23,9 +23,9 @@ import '../notifications/push.dart';
 import '../parent/account_screen.dart';
 import '../parent/parent_store.dart';
 import '../parent/schedule_screen.dart';
+import '../profile/instructor_info.dart';
 import '../roles/choose_role_screen.dart';
 import '../setup/children_screen.dart';
-import '../setup/groups_screen.dart';
 import '../setup/setup_hub.dart';
 import '../setup/widgets.dart';
 import '../theme/raeed_theme.dart';
@@ -180,13 +180,14 @@ class _HomeShellState extends State<HomeShell> {
   Widget _tabBody(int i) => switch ((widget.role, i)) {
         (AppRole.advisor, 0) => const StatsTab(),
         (AppRole.advisor, 1) => const SessionsTab(),
-        (AppRole.advisor, 2) => const GroupsList(),
+        (AppRole.advisor, 2) => const InstructorsTab(),
         (AppRole.advisor, 3) => const ChildrenList(profiles: true),
         (AppRole.advisor, 4) => const SetupHub(),
         (AppRole.instructor, 0) => const TodayTab(),
         (AppRole.instructor, 1) => const SessionsTab(),
         (AppRole.instructor, 2) => const MyGroupsTab(),
         (AppRole.instructor, 3) => const NewsAndAlertsTab(),
+        (AppRole.instructor, 4) => const MyInfoTab(),
         (AppRole.supervisor, 0) => const SessionsTab(),
         (AppRole.supervisor, 1) => const MyGroupsTab(),
         (AppRole.supervisor, 2) => const SupervisorChannelTab(),

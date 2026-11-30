@@ -47,8 +47,13 @@ Future<FakeSetupRepository> openAdvisor(
   ));
   await session.start();
   await tester.pumpAndSettle();
-  await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(tab)));
+  // الفئات is no longer a tab: it opens from الإعدادات.
+  await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(tab == 'الفئات' ? 'الإعدادات' : tab)));
   await tester.pumpAndSettle();
+  if (tab == 'الفئات') {
+    await tester.tap(find.byKey(const Key('setup-groups')));
+    await tester.pumpAndSettle();
+  }
   return repo;
 }
 

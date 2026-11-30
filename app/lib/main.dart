@@ -16,6 +16,7 @@ import 'notifications/inbox.dart';
 import 'notifications/push.dart';
 import 'parent/parent_repository.dart';
 import 'parent/parent_store.dart';
+import 'profile/instructor_info.dart';
 import 'profile/profile_repository.dart';
 import 'setup/setup_repository.dart';
 import 'setup/setup_store.dart';
@@ -43,6 +44,7 @@ Future<void> main() async {
     messages: SupabaseMessagesRepository(client),
     inbox: inbox,
     homework: SupabaseHomeworkRepository(client),
+    instructorInfo: SupabaseInstructorInfoRepository(client),
   ));
   await session.start();
 }

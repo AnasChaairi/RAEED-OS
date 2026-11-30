@@ -6,6 +6,7 @@ import 'package:raeed_os/instructor/instructor_store.dart';
 import 'package:raeed_os/instructor/models.dart';
 import 'package:raeed_os/instructor/session_form_screen.dart';
 import 'package:raeed_os/instructor/widgets.dart';
+import 'package:raeed_os/profile/instructor_info.dart';
 import 'package:raeed_os/roles/app_role.dart';
 import 'package:raeed_os/setup/models.dart';
 import 'package:raeed_os/setup/setup_store.dart';
@@ -14,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'fake_auth.dart';
 import 'fake_homework.dart';
 import 'fake_instructor.dart';
+import 'fake_instructor_info.dart';
 import 'fake_messages.dart';
 import 'fake_setup.dart';
 import 'fake_stage4.dart';
@@ -41,6 +43,7 @@ Future<Opened> openInstructor(
   AppRole role = AppRole.instructor,
   FakeMessagesRepository? messages,
   FakeHomeworkRepository? homework,
+  FakeInstructorInfoRepository? instructorInfo,
 }) async {
   tester.view.physicalSize = const Size(1170, 2600);
   tester.view.devicePixelRatio = 3;
@@ -69,6 +72,7 @@ Future<Opened> openInstructor(
       push: extra.push,
       messages: messages,
       homework: homework,
+      instructorInfo: instructorInfo,
     ),
   );
   await session.start();
@@ -587,5 +591,57 @@ void main() {
     await tester.pumpAndSettle();
     expect(homework.items, isEmpty);
     expect(find.textContaining('لم تُكلَّف هذه الفئة'), findsOneWidget);
+  });
+
+  testWidgets('an instructor fills in معلوماتي; name and فئة come from the account', (tester) async {
+    final info = FakeInstructorInfoRepository();
+    await openInstructor(tester, instructorInfo: info);
+    await tab(tester, 'معلوماتي');
+    expect(find.descendant(of: find.byKey(const Key('info-name')), matching: find.text('ياسين')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('info-group')), matching: find.text('فئة النجوم')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('info-year')), '2021');
+    await tester.enterText(find.byKey(const Key('info-work')), 'طالب هندسة');
+    await tester.enterText(find.byKey(const Key('info-council')), 'مجلس الشباب');
+    await tester.enterText(find.byKey(const Key('info-interests')), 'المسرح');
+    await tester.enterText(find.byKey(const Key('info-needs')), 'التنشيط التربوي');
+    await tester.ensureVisible(find.byKey(const Key('save-my-info')));
+    await tester.tap(find.byKey(const Key('save-my-info')));
+    await tester.pumpAndSettle();
+    expect(find.text('حُفظت معلوماتك ✓'), findsOneWidget);
+    final saved = info.rows[me]!;
+    expect(saved.joinedYear, 2021);
+    expect(saved.workField, 'طالب هندسة');
+    expect(saved.trainingNeeds, 'التنشيط التربوي');
+  });
+
+  testWidgets('a year in the future is refused in معلوماتي', (tester) async {
+    final info = FakeInstructorInfoRepository();
+    await openInstructor(tester, instructorInfo: info);
+    await tab(tester, 'معلوماتي');
+    await tester.enterText(find.byKey(const Key('info-year')), '2999');
+    await tester.ensureVisible(find.byKey(const Key('save-my-info')));
+    await tester.tap(find.byKey(const Key('save-my-info')));
+    await tester.pumpAndSettle();
+    expect(find.text('اكتب سنة صحيحة، مثال: 2021'), findsOneWidget);
+    expect(info.rows, isEmpty);
+  });
+
+  testWidgets('the category supervisor reads an instructor\'s معلوماتي under المؤطرون', (tester) async {
+    final repo = seededInstructorRepo(me: 'someone-else', today: today);
+    repo.groups[0] = repo.groups[0].withInstructors(['sara'], supervisors: [me]);
+    final info = FakeInstructorInfoRepository()
+      ..rows['sara'] = const InstructorInfo(personId: 'sara', joinedYear: 2019, workField: 'أستاذة', trainingNeeds: 'الإسعافات الأولية');
+    await openInstructor(tester, repo: repo, role: AppRole.supervisor, instructorInfo: info);
+    await tab(tester, 'فئتي');
+    await tester.tap(find.text('فئة النجوم'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('المؤطرون'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('instructor-work-sara')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('instructor-info')), findsOneWidget);
+    expect(find.text('2019'), findsOneWidget);
+    expect(find.text('أستاذة'), findsOneWidget);
+    expect(find.text('الإسعافات الأولية'), findsOneWidget);
   });
 }
