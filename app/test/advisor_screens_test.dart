@@ -7,6 +7,7 @@ import 'package:raeed_os/homework/homework.dart';
 import 'package:raeed_os/instructor/instructor_store.dart';
 import 'package:raeed_os/instructor/models.dart';
 import 'package:raeed_os/messages/messages_repository.dart';
+import 'package:raeed_os/profile/instructor_info.dart';
 import 'package:raeed_os/profile/profile_repository.dart';
 import 'package:raeed_os/roles/app_role.dart';
 import 'package:raeed_os/setup/models.dart';
@@ -16,6 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'fake_auth.dart';
 import 'fake_homework.dart';
 import 'fake_instructor.dart';
+import 'fake_instructor_info.dart';
 import 'fake_messages.dart';
 import 'fake_setup.dart';
 import 'fake_stage4.dart';
@@ -89,6 +91,7 @@ Future<FakeProfileRepository> openAdvisor(
   MessagesRepository? messages,
   FakeHomeworkRepository? homework,
   FakeInstructorRepository? instructorRepo,
+  FakeInstructorInfoRepository? instructorInfo,
 }) async {
   tester.view.physicalSize = const Size(1170, 2600);
   tester.view.devicePixelRatio = 3;
@@ -125,6 +128,7 @@ Future<FakeProfileRepository> openAdvisor(
       push: extra.push,
       messages: messages,
       homework: homework,
+      instructorInfo: instructorInfo,
     ),
   );
   await session.start();
@@ -368,7 +372,9 @@ void main() {
       homework: homework,
       instructorRepo: seededInstructorRepo(me: 'nobody', today: DateTime(2027, 2, 20)),
     );
-    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('الفئات')));
+    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('الإعدادات')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('setup-groups')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('all-homework')));
     await tester.pumpAndSettle();
@@ -416,5 +422,23 @@ void main() {
     expect(find.text('ورد قرآني: ثمن حزب'), findsOneWidget);
     expect(find.text('تم 0 · لم يتم 1 · لم يُحدَّد 0'), findsOneWidget);
     expect(find.text('لم يتم · 19/2'), findsOneWidget);
+  });
+
+  testWidgets('the general supervisor finds every instructor\'s معلوماتي under المؤطرون', (tester) async {
+    final setup = FakeSetupRepository()
+      ..addPerson('sara', 'سارة الإدريسي', '0622222222', {AppRole.instructor})
+      ..addPerson('omar', 'عمر', '0633333333', {AppRole.instructor});
+    final info = FakeInstructorInfoRepository()
+      ..rows['sara'] = const InstructorInfo(personId: 'sara', joinedYear: 2020, workField: 'طالبة طب', interests: 'القراءة');
+    await openAdvisor(tester, setup: setup, instructorInfo: info);
+    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('المؤطرون')));
+    await tester.pumpAndSettle();
+    expect(find.text('1 من 2 عبّأوا «معلوماتي».'), findsOneWidget);
+    expect(find.text('لم يعبّئ معلوماته بعد'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('instructor-row-sara')));
+    await tester.pumpAndSettle();
+    expect(find.text('طالبة طب'), findsOneWidget);
+    expect(find.text('القراءة'), findsOneWidget);
+    expect(find.text('2020'), findsOneWidget);
   });
 }

@@ -91,7 +91,7 @@ class AppNotification {
         (AppRole.instructor, 'child_note') => 2,
         (AppRole.instructor, _) => 1,
         (AppRole.advisor, 'child_note' || 'child_message_reply' || 'absence_alert') => 3,
-        (AppRole.advisor, 'homework_assigned') => 2,
+        (AppRole.advisor, 'homework_assigned') => 4,
         (AppRole.advisor, _) => 1,
       };
 }

@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../auth/phone.dart';
 import '../homework/homework_screens.dart';
 import '../profile/child_profile_screen.dart';
+import '../profile/instructor_info.dart';
 import '../setup/models.dart';
 import '../setup/widgets.dart';
 import '../theme/raeed_theme.dart';
@@ -649,6 +650,14 @@ class InstructorDetailScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
+          InstructorInfoCard(
+            personId: personId,
+            groups: [
+              for (final g in data.groups)
+                if (!g.archived && g.instructorIds.contains(personId)) g.name,
+            ],
+          ),
+          const SectionLabel('الحضور'),
           Row(
             children: [
               _Stat(

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 /// A role from person_roles. One account can hold several.
 enum AppRole {
-  advisor('advisor', 'مشرف عام', 'الإحصائيات والحصص والفئات والإعدادات'),
-  instructor('instructor', 'مؤطر', 'مواعدي والحضور وفئاتي'),
+  advisor('advisor', 'مشرف عام', 'الإحصائيات والحصص والمؤطرون والإعدادات'),
+  instructor('instructor', 'مؤطر', 'مواعدي والحضور وفئاتي ومعلوماتي'),
 
   /// مشرف الفئة: plans the sessions of the فئة they are in charge of and follows its
   /// instructors. Not an app_role value: someone holds it by being in group_supervisors.
@@ -38,7 +38,7 @@ enum AppRole {
         AppRole.advisor => const [
             RoleTab('الإحصائيات', Icons.insights_outlined, Icons.insights),
             RoleTab('الحصص', Icons.calendar_month_outlined, Icons.calendar_month),
-            RoleTab('الفئات', Icons.groups_outlined, Icons.groups),
+            RoleTab('المؤطرون', Icons.badge_outlined, Icons.badge),
             RoleTab('الأطفال', Icons.child_care_outlined, Icons.child_care),
             RoleTab('الإعدادات', Icons.settings_outlined, Icons.settings),
           ],
@@ -47,6 +47,7 @@ enum AppRole {
             RoleTab('الحصص', Icons.calendar_month_outlined, Icons.calendar_month),
             RoleTab('فئاتي', Icons.groups_outlined, Icons.groups),
             RoleTab('التنبيهات', Icons.notifications_outlined, Icons.notifications),
+            RoleTab('معلوماتي', Icons.person_outline, Icons.person),
           ],
         AppRole.supervisor => const [
             RoleTab('الأنشطة', Icons.calendar_month_outlined, Icons.calendar_month),

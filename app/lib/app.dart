@@ -16,6 +16,7 @@ import 'messages/messages_repository.dart';
 import 'notifications/inbox.dart';
 import 'notifications/push.dart';
 import 'parent/parent_store.dart';
+import 'profile/instructor_info.dart';
 import 'profile/profile_repository.dart';
 import 'roles/choose_role_screen.dart';
 import 'setup/setup_store.dart';
@@ -36,7 +37,11 @@ class RaeedApp extends StatelessWidget {
     this.messages,
     this.inbox,
     this.homework,
+    this.instructorInfo,
   });
+
+  /// «معلوماتي»: what each مؤطر writes about themselves.
+  final InstructorInfoRepository? instructorInfo;
 
   /// الواجبات: the مشرف الفئة gives them, parents mark them.
   final HomeworkRepository? homework;
@@ -88,6 +93,8 @@ class RaeedApp extends StatelessWidget {
                   store: inbox,
                   child: HomeworkScope(
                   repo: homework,
+                  child: InstructorInfoScope(
+                  repo: instructorInfo,
                   child: MaterialApp(
             title: 'رائد',
             debugShowCheckedModeBanner: false,
@@ -96,6 +103,7 @@ class RaeedApp extends StatelessWidget {
             supportedLocales: const [Locale('ar', 'MA')],
             localizationsDelegates: GlobalMaterialLocalizations.delegates,
             home: const SessionGate(),
+                  ),
                   ),
                   ),
                   ),
