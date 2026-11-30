@@ -269,11 +269,6 @@ class _MonthAppointmentsState extends State<_MonthAppointments> {
               textAlign: TextAlign.center,
               style: text.bodyMedium?.copyWith(color: RaeedColors.grey),
             ),
-          )
-        else
-          Text(
-            'اضغط على «غياب» لتُبلغ مشرف الفئة بغيابك عن حصة قادمة مع ذكر المبرر.',
-            style: text.bodySmall?.copyWith(color: RaeedColors.grey),
           ),
         for (final e in days.entries) ...[
           SectionLabel(dayLabel(e.key, now)),
@@ -299,7 +294,6 @@ class _Appointment extends StatelessWidget {
     final absence = data.absenceOf(s.id, store.personId);
     final by = s.cancelled ? null : data.replacedBy(s);
     final off = s.cancelled || by != null;
-    final open = !off && s.endsAt.isAfter(now);
     final text = Theme.of(context).textTheme;
     return Card(
       key: Key('appointment-${s.id}'),
@@ -318,16 +312,7 @@ class _Appointment extends StatelessWidget {
           ].join('\n'),
           style: absence != null || off ? text.bodySmall?.copyWith(color: RaeedColors.error) : null,
         ),
-        trailing: absence != null
-            ? const Icon(Icons.person_off, color: RaeedColors.error, semanticLabel: 'غائب')
-            : open && store.canRecord(s)
-            ? TextButton(
-                key: Key('absent-${s.id}'),
-                style: TextButton.styleFrom(foregroundColor: RaeedColors.error),
-                onPressed: () => askAbsence(context, s),
-                child: const Text('غياب'),
-              )
-            : null,
+        trailing: absence != null ? const Icon(Icons.person_off, color: RaeedColors.error, semanticLabel: 'غائب') : null,
         onTap: () => openSession(context, s.id),
       ),
     );
