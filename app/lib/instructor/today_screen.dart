@@ -8,7 +8,7 @@ import 'models.dart';
 import 'sessions_screen.dart';
 import 'widgets.dart';
 
-/// The مواعدي tab: the session happening now with one button to take attendance, open
+/// The مواعيدي tab: the session happening now with one button to take attendance, open
 /// absence alerts, attendance still waiting to be sent, and the month's sessions this
 /// instructor is given, where they can announce an absence with its reason.
 class TodayTab extends StatelessWidget {
@@ -225,7 +225,7 @@ class _MonthAppointmentsState extends State<_MonthAppointments> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionLabel('مواعدي'),
+        const SectionLabel('مواعيدي'),
         Row(
           children: [
             IconButton(

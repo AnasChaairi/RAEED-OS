@@ -509,7 +509,7 @@ void main() {
     expect(find.byKey(const Key('report-absence')), findsOneWidget);
   });
 
-  testWidgets('مواعدي lists the month of sessions without an absence button; absences go through الحصص', (tester) async {
+  testWidgets('مواعيدي lists the month of sessions without an absence button; absences go through الحصص', (tester) async {
     await openInstructor(tester);
     expect(find.byKey(const Key('month-label')), findsOneWidget);
     await tester.scrollUntilVisible(find.byKey(const Key('appointment-today')), 200);

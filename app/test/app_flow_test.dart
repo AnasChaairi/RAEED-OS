@@ -201,13 +201,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('role-instructor')));
     await tester.pumpAndSettle();
-    expect(tabLabels(tester), ['مواعدي', 'الحصص', 'فئاتي', 'التنبيهات', 'معلوماتي']);
+    expect(tabLabels(tester), ['مواعيدي', 'الحصص', 'فئاتي', 'التنبيهات', 'معلوماتي']);
   });
 
   testWidgets('the last role is remembered on the next start', (tester) async {
     final auth = fakeAuth()..signedInAs = multiPhone;
     await pumpApp(tester, auth, prefs: {'last_role': 'instructor'});
-    expect(tabLabels(tester), ['مواعدي', 'الحصص', 'فئاتي', 'التنبيهات', 'معلوماتي']);
+    expect(tabLabels(tester), ['مواعيدي', 'الحصص', 'فئاتي', 'التنبيهات', 'معلوماتي']);
   });
 
   testWidgets('a saved session skips sign-in', (tester) async {
