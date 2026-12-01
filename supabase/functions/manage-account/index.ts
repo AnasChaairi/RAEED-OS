@@ -18,6 +18,9 @@
 //   is on attendance, notes or follow-ups is anonymised instead: the records stay with the
 //   academy under "حساب محذوف", and the phone number, roles, devices and sign-in are gone.
 //   Advisors cannot delete their own account.
+// POST { action: "set_phone", person_id, phone }
+//   Fixes a mistyped phone number: the person now signs in with the new number and the
+//   same password. Refused with 409 phone_already_registered if another account has it.
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -154,6 +157,34 @@ Deno.serve(async (req) => {
       .upsert(roles.map((role) => ({ person_id: personId, role })), { ignoreDuplicates: true });
     if (deleteError || insertError) return json({ error: "update_failed" }, 500);
     return json({ person_id: personId, roles });
+  }
+
+  if (body.action === "set_phone") {
+    const personId = String(body.person_id ?? "");
+    const phone = normalizePhone(String(body.phone ?? ""));
+    if (!phone) return json({ error: "invalid_phone" }, 400);
+    const { data: person } = await admin.from("people").select("id").eq("id", personId).maybeSingle();
+    if (!person) return json({ error: "not_found" }, 404);
+    const { data: other } = await admin
+      .from("people")
+      .select("id")
+      .eq("phone", `+${phone}`)
+      .neq("id", personId)
+      .maybeSingle();
+    if (other) return json({ error: "phone_already_registered" }, 409);
+
+    const { error: authError } = await admin.auth.admin.updateUserById(personId, {
+      email: phoneToEmail(phone),
+      email_confirm: true,
+      user_metadata: { phone: `+${phone}` },
+    });
+    if (authError) {
+      const exists = /already/i.test(authError.message ?? "");
+      return json({ error: exists ? "phone_already_registered" : "update_failed" }, exists ? 409 : 500);
+    }
+    const { error } = await admin.from("people").update({ phone: `+${phone}` }).eq("id", personId);
+    if (error) return json({ error: "update_failed" }, 500);
+    return json({ person_id: personId, phone: `+${phone}` });
   }
 
   if (body.action === "delete") {

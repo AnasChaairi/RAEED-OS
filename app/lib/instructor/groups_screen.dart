@@ -201,7 +201,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
               key: const Key('new-session-for-group'),
               onPressed: () => openSessionForm(context, groupId: group.id),
               icon: const Icon(Icons.add),
-              label: const Text('حصة جديدة لهذه الفئة'),
+              label: const Text('نشاط جديد لهذه الفئة'),
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(

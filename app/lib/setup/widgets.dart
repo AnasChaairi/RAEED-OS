@@ -27,6 +27,8 @@ String setupFailureMessage(SetupFailure f) => switch (f) {
       SetupFailure.tooManyParents => 'لا يمكن تسجيل أكثر من وليّي أمر لطفل واحد.',
       SetupFailure.ownAdvisorRole => 'لا يمكنك إزالة دور المشرف العام عن حسابك.',
       SetupFailure.ownAccount => 'لا يمكنك حذف حسابك بنفسك. اطلب ذلك من مشرف آخر.',
+      SetupFailure.phoneTaken => 'هذا الرقم مسجّل في حساب آخر.',
+      SetupFailure.needsUpdate => 'تغيير الهاتف يحتاج تحديث الخادم (manage-account). عدّل الاسم فقط الآن.',
       SetupFailure.notAllowed => 'ليست لديك صلاحية لهذا التغيير.',
       SetupFailure.unknown => 'حدث خطأ. حاول مرة أخرى بعد قليل.',
     };

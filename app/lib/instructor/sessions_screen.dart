@@ -207,7 +207,7 @@ Future<void> _choosePlan(BuildContext context) => showModalBottomSheet<void>(
               icon: Icons.event_note_outlined,
               fg: RaeedColors.blue,
               bg: RaeedColors.surfaceAlt,
-              title: 'حصة جديدة',
+              title: 'نشاط جديد',
               subtitle: 'مرة واحدة أو أسبوعياً، لفئة واحدة',
               open: () => openSessionForm(context),
             ),
@@ -355,7 +355,7 @@ class SessionDetailScreen extends StatelessWidget {
             ),
           ],
           if (s.materials.isNotEmpty) ...[
-            const SectionLabel('المواد'),
+            const SectionLabel('تفاصيل النشاط'),
             for (final m in s.materials) MaterialRow(material: m),
           ],
           if (absences.isNotEmpty && (store.schedules || mine == null)) ...[
@@ -435,7 +435,7 @@ class SessionDetailScreen extends StatelessWidget {
               key: const Key('edit-session'),
               onPressed: () => openSessionForm(context, session: s),
               icon: const Icon(Icons.edit_outlined),
-              label: const Text('تعديل الحصة'),
+              label: const Text('تعديل النشاط'),
             ),
             const SizedBox(height: 8),
             TextButton.icon(
@@ -531,9 +531,11 @@ class MaterialRow extends StatelessWidget {
           ),
         ),
         title: Text(material.label),
-        onTap: () => launchUrl(Uri.parse(material.url), mode: LaunchMode.externalApplication),
+        onTap: material.hasLink
+            ? () => launchUrl(Uri.parse(material.url!), mode: LaunchMode.externalApplication)
+            : null,
         trailing: onRemove == null
-            ? const Icon(Icons.chevron_left)
+            ? (material.hasLink ? const Icon(Icons.chevron_left) : null)
             : IconButton(tooltip: 'حذف', onPressed: onRemove, icon: const Icon(Icons.close)),
       ),
     );

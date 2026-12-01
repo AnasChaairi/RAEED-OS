@@ -288,6 +288,60 @@ void main() {
     expect(find.text('لا توجد فصول بعد.'), findsOneWidget);
   });
 
+  testWidgets('a parent\'s mistyped name and phone are fixed from the child\'s file', (tester) async {
+    final repo = await openAdvisor(
+      tester,
+      seed: (r) async {
+        r.addPerson('karim', 'كريم بنعل', '0612345670', {AppRole.parent});
+        final salma = await r.saveChild(fullName: 'سلمى بنعلي', gender: Gender.female, recordConsent: true);
+        await r.setChildParents(salma, ['karim']);
+      },
+    );
+    await tester.tap(find.byKey(const Key('setup-children')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('سلمى بنعلي'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('parent-menu-karim')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('تعديل الاسم أو الهاتف'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('edit-parent-name')), 'كريم بنعلي');
+    await tester.enterText(find.byKey(const Key('edit-parent-phone')), '0612345678');
+    await tester.tap(find.byKey(const Key('save-parent')));
+    await tester.pumpAndSettle();
+
+    expect(repo.people['karim']!.fullName, 'كريم بنعلي');
+    expect(repo.calls, contains('setPhone karim 0612345678'));
+    expect(find.text('حُفظت معلومات ولي الأمر ✓'), findsOneWidget);
+    expect(find.text('كريم بنعلي'), findsOneWidget);
+  });
+
+  testWidgets('only the name changed: the phone is left alone', (tester) async {
+    final repo = await openAdvisor(
+      tester,
+      seed: (r) async {
+        r.addPerson('karim', 'كريم بنعل', '0612345678', {AppRole.parent});
+        final salma = await r.saveChild(fullName: 'سلمى بنعلي', gender: Gender.female, recordConsent: true);
+        await r.setChildParents(salma, ['karim']);
+      },
+    );
+    await tester.tap(find.byKey(const Key('setup-children')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('سلمى بنعلي'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('parent-menu-karim')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('تعديل الاسم أو الهاتف'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('edit-parent-name')), 'كريم بنعلي');
+    await tester.tap(find.byKey(const Key('save-parent')));
+    await tester.pumpAndSettle();
+
+    expect(repo.people['karim']!.fullName, 'كريم بنعلي');
+    expect(repo.calls.where((c) => c.startsWith('setPhone')), isEmpty);
+  });
+
   testWidgets('deleting a child asks about the parents, and keeps a sibling\'s parent', (tester) async {
     final repo = await openAdvisor(
       tester,

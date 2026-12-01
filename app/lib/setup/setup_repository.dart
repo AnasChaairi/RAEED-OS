@@ -22,6 +22,12 @@ enum SetupFailure {
   /// An advisor tried to delete their own account.
   ownAccount,
 
+  /// Another account already uses this phone number.
+  phoneTaken,
+
+  /// The server does not know this action yet (manage-account not redeployed).
+  needsUpdate,
+
   /// The server said this account may not do that.
   notAllowed,
   unknown,
@@ -61,6 +67,9 @@ abstract interface class SetupRepository {
   Future<String> resetPassword(String personId);
   Future<void> setRoles(String personId, Set<AppRole> roles);
   Future<void> renamePerson(String personId, String fullName);
+
+  /// Fixes a mistyped phone number; the person signs in with the new one.
+  Future<void> setPhone(String personId, String phone);
   Future<void> setGender(String personId, Gender gender);
 
   /// Deletes the account, or anonymises it when its name is on the academy's records.
@@ -306,6 +315,13 @@ class SupabaseSetupRepository implements SetupRepository {
       });
 
   @override
+  Future<void> setPhone(String personId, String phone) => _guard(() async {
+        final normalized = normalizePhone(phone);
+        if (normalized == null) throw const SetupError(SetupFailure.invalidPhone);
+        await _call({'action': 'set_phone', 'person_id': personId, 'phone': normalized});
+      });
+
+  @override
   Future<void> setGender(String personId, Gender gender) => _guard(() async {
         await _db.from('people').update({'gender': gender.dbName}).eq('id', personId);
       });
@@ -435,6 +451,8 @@ class SupabaseSetupRepository implements SetupRepository {
       final code = e.details is Map ? (e.details as Map)['error'] : null;
       throw SetupError(switch (code) {
         'invalid_phone' => SetupFailure.invalidPhone,
+        'phone_already_registered' => SetupFailure.phoneTaken,
+        'unknown_action' => SetupFailure.needsUpdate,
         'cannot_remove_own_advisor_role' => SetupFailure.ownAdvisorRole,
         'cannot_delete_self' => SetupFailure.ownAccount,
         'advisors_only' || 'not_signed_in' => SetupFailure.notAllowed,

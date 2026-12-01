@@ -210,6 +210,13 @@ class FakeSetupRepository implements SetupRepository {
   }
 
   @override
+  Future<void> setPhone(String personId, String phone) async {
+    calls.add('setPhone $personId $phone');
+    final p = people[personId]!;
+    people[personId] = Person(id: p.id, fullName: p.fullName, phone: phone, roles: p.roles, gender: p.gender);
+  }
+
+  @override
   Future<String> saveChild({
     String? id,
     required String fullName,

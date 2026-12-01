@@ -303,6 +303,32 @@ void main() {
     expect(find.text('المؤطرون: سارة الإدريسي'), findsOneWidget);
   });
 
+  testWidgets('تفاصيل النشاط is optional and can be plain text with no link', (tester) async {
+    final o = await openInstructor(tester, role: AppRole.advisor);
+    await tab(tester, 'الحصص');
+    await tester.tap(find.text('فئة النجوم · حفظ سورة الملك'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('edit-session')));
+    await tester.pumpAndSettle();
+    expect(find.text('تعديل النشاط'), findsOneWidget);
+    final form = find.descendant(of: find.byType(SessionFormScreen), matching: find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(find.byKey(const Key('instructor-sara')), 300, scrollable: form);
+    await tester.tap(find.byKey(const Key('instructor-sara')));
+    await tester.pump();
+    await tester.scrollUntilVisible(find.byKey(const Key('material-label')), 300, scrollable: form);
+    expect(find.text('تفاصيل النشاط (اختياري)'), findsOneWidget);
+    // Typed without a link and without pressing «إضافة»: kept on save.
+    await tester.enterText(find.byKey(const Key('material-label')), 'مراجعة الآيات 1 إلى 10');
+    await tester.scrollUntilVisible(find.byKey(const Key('save-session')), 300, scrollable: form);
+    await tester.ensureVisible(find.byKey(const Key('save-session')));
+    await tester.tap(find.byKey(const Key('save-session')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('scope-one')));
+    await tester.pumpAndSettle();
+    expect(o.repo.calls, contains('setMaterials today 1'));
+    expect(find.text('حُفظ النشاط ✓'), findsOneWidget);
+  });
+
   testWidgets('a session is cancelled with a reason', (tester) async {
     final o = await openInstructor(tester, role: AppRole.advisor);
     await tab(tester, 'الحصص');
