@@ -115,26 +115,37 @@ class _SessionFormScreenState extends State<SessionFormScreen> {
   List<DateTime> get _dates =>
       !_weekly ? [?_date] : (_date == null || _until == null ? const [] : seriesDates(_date!, _until!, _days));
 
-  void _addMaterial() {
+  /// Adds what is typed under تفاصيل النشاط: some text, a link, or both. False when the
+  /// link is not valid.
+  bool _addMaterial() {
     final url = _materialUrl.text.trim();
-    final uri = Uri.tryParse(url);
-    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
-      return setState(() => _materialError = 'الرابط يبدأ بـ https://');
-    }
     final label = _materialLabel.text.trim();
+    if (url.isEmpty && label.isEmpty) return true;
+    if (url.isNotEmpty) {
+      final uri = Uri.tryParse(url);
+      if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+        setState(() => _materialError = 'الرابط يبدأ بـ https://');
+        return false;
+      }
+    }
     setState(() {
-      _materials.add(SessionMaterial(kind: SessionMaterial.kindOf(url), url: url, label: label.isEmpty ? url : label));
+      _materials.add(url.isEmpty
+          ? SessionMaterial(kind: 'other', url: null, label: label)
+          : SessionMaterial(kind: SessionMaterial.kindOf(url), url: url, label: label.isEmpty ? url : label));
       _materialError = null;
       _materialUrl.clear();
       _materialLabel.clear();
     });
+    return true;
   }
 
   Future<void> _save() async {
     if (_busy) return;
+    // Details typed without pressing «إضافة» are kept, not lost.
+    if (!_addMaterial()) return;
     // Said next to the button too: the picker is at the top, often scrolled out of sight.
     final noInstructor = _instructors.isEmpty;
-    setState(() => _error = noInstructor ? 'اختر مؤطراً واحداً على الأقل لهذه الحصة.' : null);
+    setState(() => _error = noInstructor ? 'اختر مؤطراً واحداً على الأقل لهذا النشاط.' : null);
     if (!_form.currentState!.validate() || noInstructor) return;
     if (_weekly && _dates.isEmpty) return setState(() => _error = 'لا توجد أيام بين البداية والنهاية.');
     if (_dates.length > 150) return setState(() => _error = 'سلسلة طويلة جداً. اختر تاريخ نهاية أقرب.');
@@ -158,7 +169,7 @@ class _SessionFormScreenState extends State<SessionFormScreen> {
       }
       if (!mounted) return;
       Navigator.pop(context);
-      messenger.showSnackBar(const SnackBar(content: Text('حُفظت الحصة ✓')));
+      messenger.showSnackBar(const SnackBar(content: Text('حُفظ النشاط ✓')));
     } on SetupError catch (e) {
       if (mounted) setState(() => _error = setupFailureMessage(e.failure));
     } finally {
@@ -183,7 +194,7 @@ class _SessionFormScreenState extends State<SessionFormScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(_editing ? 'تعديل الحصة' : 'حصة جديدة'),
+            Text(_editing ? 'تعديل النشاط' : 'نشاط جديد'),
             if (group != null)
               Text([group.name, ?group.ageLabel].join(' · '), style: text.bodySmall?.copyWith(color: RaeedColors.grey)),
           ],
@@ -196,7 +207,7 @@ class _SessionFormScreenState extends State<SessionFormScreen> {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
             children: [
               if (store.offline) ...[
-                const OfflineBanner(text: 'لا يوجد إنترنت. إنشاء الحصص وتعديلها يحتاج اتصالاً.'),
+                const OfflineBanner(text: 'لا يوجد إنترنت. إنشاء الأنشطة وتعديلها يحتاج اتصالاً.'),
                 const SizedBox(height: 10),
               ],
               if (!_editing && groups.length > 1) ...[
@@ -228,14 +239,14 @@ class _SessionFormScreenState extends State<SessionFormScreen> {
               TextFormField(
                 key: const Key('session-title'),
                 controller: _title,
-                decoration: const InputDecoration(labelText: 'عنوان الحصة', hintText: 'حفظ سورة الملك'),
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'اكتب العنوان' : null,
+                decoration: const InputDecoration(labelText: 'النشاط', hintText: 'حفظ سورة الملك'),
+                validator: (v) => (v == null || v.trim().isEmpty) ? 'اكتب النشاط' : null,
                 onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: 14),
               DateField(
                 key: const Key('session-date'),
-                label: _weekly ? 'أول حصة' : 'التاريخ',
+                label: _weekly ? 'أول نشاط' : 'التاريخ',
                 value: _date,
                 required: true,
                 upcoming: true,
@@ -412,18 +423,20 @@ class _SessionFormScreenState extends State<SessionFormScreen> {
                 key: const Key('session-remind'),
                 contentPadding: EdgeInsets.zero,
                 secondary: const Icon(Icons.notifications_active_outlined),
-                title: const Text('تذكير قبل الحصة بـ5 ساعات'),
+                title: const Text('تذكير قبل النشاط بـ5 ساعات'),
                 subtitle: const Text('يصل للمؤطرين ولأولياء أمور أطفال الفئة'),
                 value: _remind,
                 onChanged: (v) => setState(() => _remind = v),
               ),
-              const SectionLabel('المواد'),
+              const SectionLabel('تفاصيل النشاط (اختياري)'),
               for (var i = 0; i < _materials.length; i++)
                 MaterialRow(material: _materials[i], onRemove: () => setState(() => _materials.removeAt(i))),
               TextField(
                 key: const Key('material-label'),
                 controller: _materialLabel,
-                decoration: const InputDecoration(labelText: 'اسم المادة', hintText: 'تلاوة سورة الملك'),
+                minLines: 1,
+                maxLines: 4,
+                decoration: const InputDecoration(labelText: 'تفاصيل النشاط', hintText: 'تلاوة سورة الملك'),
               ),
               const SizedBox(height: 8),
               Row(
@@ -434,18 +447,18 @@ class _SessionFormScreenState extends State<SessionFormScreen> {
                       controller: _materialUrl,
                       keyboardType: TextInputType.url,
                       textDirection: TextDirection.ltr,
-                      decoration: InputDecoration(labelText: 'رابط YouTube أو Drive', errorText: _materialError),
+                      decoration: InputDecoration(labelText: 'رابط YouTube أو Drive (اختياري)', errorText: _materialError),
                     ),
                   ),
                   const SizedBox(width: 8),
-                  OutlinedButton(key: const Key('add-material'), onPressed: _addMaterial, child: const Text('إضافة')),
+                  OutlinedButton(key: const Key('add-material'), onPressed: () => _addMaterial(), child: const Text('إضافة')),
                 ],
               ),
               if (!_editing && _weekly && _materials.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
-                    'تُرفق المواد بالحصة الأولى. أضف مواد كل حصة من تفاصيلها.',
+                    'تُرفق التفاصيل بالنشاط الأول. أضف تفاصيل كل نشاط من صفحته.',
                     style: text.bodySmall?.copyWith(color: RaeedColors.grey),
                   ),
                 ),
@@ -474,11 +487,11 @@ class _SessionFormScreenState extends State<SessionFormScreen> {
     final names = [for (final d in _days.toList()..sort()) weekdayNames[d]].join(' و');
     if (_until == null) return 'كل $names · اختر تاريخ النهاية.';
     final n = _dates.length;
-    return 'كل $names حتى ${formatDate(_until!)} · ${countLabel(n, one: 'حصة واحدة', two: 'حصتان', few: 'حصص', many: 'حصة')}';
+    return 'كل $names حتى ${formatDate(_until!)} · ${countLabel(n, one: 'نشاط واحد', two: 'نشاطان', few: 'أنشطة', many: 'نشاطاً')}';
   }
 
   String _previewText(InstructorSnapshot data) {
-    final title = _title.text.trim().isEmpty ? 'عنوان الحصة' : _title.text.trim();
+    final title = _title.text.trim().isEmpty ? 'النشاط' : _title.text.trim();
     final when = [
       if (_date != null) '${_date!.day.toString().padLeft(2, '0')}/${_date!.month.toString().padLeft(2, '0')}',
       if (_start != null) formatTime(_start!),

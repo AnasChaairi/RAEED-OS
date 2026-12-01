@@ -482,8 +482,8 @@ class ParentSessionScreen extends StatelessWidget {
                     ),
                   ),
                   title: Text(m.label),
-                  trailing: const Icon(Icons.chevron_left),
-                  onTap: () => launchUrl(Uri.parse(m.url), mode: LaunchMode.externalApplication),
+                  trailing: m.hasLink ? const Icon(Icons.chevron_left) : null,
+                  onTap: m.hasLink ? () => launchUrl(Uri.parse(m.url!), mode: LaunchMode.externalApplication) : null,
                 ),
               ),
               const SizedBox(height: 6),
@@ -672,7 +672,7 @@ Future<void> addToCalendar(Session s, ParentChild child) => _openCalendar(
   details: [
     if (s.away && s.dropoffTime != null) 'التسليم ${formatTime(s.dropoffTime!)} ${s.dropoffPlace ?? ''}',
     if (s.away && s.pickupTime != null) 'الاستلام ${formatTime(s.pickupTime!)} ${s.pickupPlace ?? ''}',
-    for (final m in s.materials) '${m.label}: ${m.url}',
+    for (final m in s.materials) m.hasLink ? '${m.label}: ${m.url}' : m.label,
   ].join('\n'),
 );
 

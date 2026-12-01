@@ -269,6 +269,20 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
     }
   }
 
+  /// Fixes a parent's name or phone number when it was typed wrong.
+  Future<void> _editParent(Person parent) async {
+    final store = SetupScope.read(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (_) => _EditParentDialog(
+        parent: parent,
+        save: (name, phone) => store.updatePerson(parent, fullName: name, phone: phone),
+      ),
+    );
+    if (saved == true) messenger.showSnackBar(const SnackBar(content: Text('حُفظت معلومات ولي الأمر ✓')));
+  }
+
   @override
   Widget build(BuildContext context) {
     final data = SetupScope.of(context).data;
@@ -324,6 +338,7 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
                     parent: parent,
                     onRemove: () => setState(() => _existingParents.remove(id)),
                     onReset: _busy ? null : () => _resetParent(parent),
+                    onEdit: _busy ? null : () => _editParent(parent),
                   ),
                   const SizedBox(height: 8),
                 ],
@@ -446,11 +461,12 @@ class _ChildFormScreenState extends State<ChildFormScreen> {
 }
 
 class _ExistingParent extends StatelessWidget {
-  const _ExistingParent({required this.parent, required this.onRemove, required this.onReset});
+  const _ExistingParent({required this.parent, required this.onRemove, required this.onReset, required this.onEdit});
 
   final Person parent;
   final VoidCallback onRemove;
   final VoidCallback? onReset;
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -475,8 +491,14 @@ class _ExistingParent extends StatelessWidget {
             ),
             PopupMenuButton<String>(
               tooltip: 'خيارات',
-              onSelected: (v) => v == 'reset' ? onReset?.call() : onRemove(),
+              key: Key('parent-menu-${parent.id}'),
+              onSelected: (v) => switch (v) {
+                'edit' => onEdit?.call(),
+                'reset' => onReset?.call(),
+                _ => onRemove(),
+              },
               itemBuilder: (_) => [
+                PopupMenuItem(value: 'edit', enabled: onEdit != null, child: const Text('تعديل الاسم أو الهاتف')),
                 PopupMenuItem(value: 'reset', enabled: onReset != null, child: const Text('إعادة تعيين كلمة المرور')),
                 const PopupMenuItem(value: 'remove', child: Text('إزالة من هذا الطفل')),
               ],
@@ -484,6 +506,87 @@ class _ExistingParent extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Name and phone of a parent who already has an account. Pops true once saved.
+class _EditParentDialog extends StatefulWidget {
+  const _EditParentDialog({required this.parent, required this.save});
+
+  final Person parent;
+  final Future<void> Function(String name, String phone) save;
+
+  @override
+  State<_EditParentDialog> createState() => _EditParentDialogState();
+}
+
+class _EditParentDialogState extends State<_EditParentDialog> {
+  final _form = GlobalKey<FormState>();
+  late final _name = TextEditingController(text: widget.parent.fullName);
+  late final _phone = TextEditingController(text: formatPhone(widget.parent.phone));
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _phone.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_busy || !_form.currentState!.validate()) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.save(_name.text.trim(), _phone.text);
+      if (mounted) Navigator.pop(context, true);
+    } on SetupError catch (e) {
+      if (mounted) setState(() => _error = setupFailureMessage(e.failure));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return AlertDialog(
+      title: const Text('معلومات ولي الأمر'),
+      content: Form(
+        key: _form,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextFormField(
+                key: const Key('edit-parent-name'),
+                controller: _name,
+                decoration: const InputDecoration(labelText: 'الاسم الكامل'),
+                validator: (v) => (v == null || v.trim().isEmpty) ? 'اكتب اسم ولي الأمر' : null,
+              ),
+              const SizedBox(height: 10),
+              PhoneField(fieldKey: const Key('edit-parent-phone'), controller: _phone, label: 'الهاتف'),
+              const SizedBox(height: 6),
+              Text('إن غيّرت الرقم، يدخل ولي الأمر بالرقم الجديد وكلمة المرور نفسها.',
+                  style: text.bodySmall?.copyWith(color: RaeedColors.grey)),
+              if (_error != null) ...[const SizedBox(height: 10), FormError(_error!)],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('إلغاء')),
+        FilledButton(
+          key: const Key('save-parent'),
+          onPressed: _busy ? null : _submit,
+          child: _busy ? const ButtonSpinner() : const Text('حفظ'),
+        ),
+      ],
     );
   }
 }

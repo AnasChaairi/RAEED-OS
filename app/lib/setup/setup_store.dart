@@ -129,6 +129,13 @@ class SetupStore extends ChangeNotifier {
     await load();
   }
 
+  /// Fixes a parent's (or anyone's) name and phone number. Throws [SetupError].
+  Future<void> updatePerson(Person person, {required String fullName, required String phone}) async {
+    if (normalizePhone(phone) != normalizePhone(person.phone)) await _repo.setPhone(person.id, phone);
+    if (fullName != person.fullName) await _repo.renamePerson(person.id, fullName);
+    await load();
+  }
+
   /// Throws [SetupError].
   Future<void> deleteAccount(Person person) async {
     await _repo.deleteAccount(person.id);

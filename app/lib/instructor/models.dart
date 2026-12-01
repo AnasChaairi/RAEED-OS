@@ -66,7 +66,9 @@ class SessionMaterial {
 
   /// youtube, drive or other.
   final String kind;
-  final String url;
+
+  /// Null for plain text details with no link.
+  final String? url;
   final String label;
 
   static String kindOf(String url) {
@@ -76,7 +78,9 @@ class SessionMaterial {
     return 'other';
   }
 
-  String get kindLabel => switch (kind) {
+  bool get hasLink => url != null && url!.isNotEmpty;
+
+  String get kindLabel => !hasLink ? 'تفاصيل' : switch (kind) {
     'youtube' => 'YouTube',
     'drive' => 'Drive',
     _ => 'رابط',
@@ -85,7 +89,7 @@ class SessionMaterial {
   Map<String, Object?> toJson() => {'kind': kind, 'url': url, 'label': label};
 
   static SessionMaterial fromJson(Map<String, dynamic> j) =>
-      SessionMaterial(kind: j['kind'] as String, url: j['url'] as String, label: j['label'] as String);
+      SessionMaterial(kind: j['kind'] as String? ?? 'other', url: j['url'] as String?, label: j['label'] as String);
 }
 
 /// What an instructor types into the session form. The date is ignored when editing
