@@ -18,6 +18,7 @@ class AppNotification {
     this.read = false,
     this.childId,
     this.announcementId,
+    this.articleId,
   });
 
   final String id;
@@ -35,6 +36,11 @@ class AppNotification {
 
   bool get isAnnouncement => kind == 'announcement';
 
+  /// The مقال it announces, for kind 'article'.
+  final String? articleId;
+
+  bool get isArticle => kind == 'article';
+
   /// A note, reply or like in the channel between the مشرف الفئة and parents.
   bool get isMessage => kind.startsWith('child_message');
 
@@ -46,7 +52,8 @@ class AppNotification {
       createdAt: createdAt,
       read: true,
       childId: childId,
-      announcementId: announcementId);
+      announcementId: announcementId,
+      articleId: articleId);
 
   IconData get icon => switch (kind) {
         'child_message' || 'child_message_reply' => Icons.forum,
@@ -68,12 +75,13 @@ class AppNotification {
         'homework_reminder' => Icons.alarm,
         'homework_cancelled' => Icons.assignment_late_outlined,
         'announcement' => Icons.campaign,
+        'article' => Icons.article,
         _ => Icons.notifications,
       };
 
   /// The bottom tab of [role] that this notification is about, if any.
   int? tabFor(AppRole role) => switch ((role, kind)) {
-        (AppRole.parent, 'announcement') => 3,
+        (AppRole.parent, 'announcement' || 'article') => 3,
         (AppRole.supervisor, 'announcement') => 4,
         (AppRole.instructor, 'announcement') => 3,
         (AppRole.advisor, 'announcement') => 0,
@@ -139,6 +147,7 @@ class SupabaseNotificationsRepository implements NotificationsRepository {
               read: r['read_at'] != null,
               childId: (r['data'] as Map?)?['child_id'] as String?,
               announcementId: (r['data'] as Map?)?['announcement_id'] as String?,
+              articleId: (r['data'] as Map?)?['article_id'] as String?,
             ),
         ];
       });
@@ -198,6 +207,13 @@ class InboxStore extends ChangeNotifier {
 
   /// Unread notifications of a إخبار عام, newest first.
   List<AppNotification> get unreadAnnouncements => [for (final n in _items) if (!n.read && n.isAnnouncement) n];
+
+  /// Unread notifications of a new مقال, newest first.
+  List<AppNotification> get unreadArticles => [for (final n in _items) if (!n.read && n.isArticle) n];
+
+  /// Marks the notifications of article [id] read.
+  Future<void> markArticleRead(String? id) =>
+      _markRead([for (final n in _items) if (!n.read && n.isArticle && n.articleId == id) n.id]);
 
   Announcement? announcement(String? id) {
     for (final a in _announcements) {
@@ -286,11 +302,14 @@ class InboxStore extends ChangeNotifier {
   }
 
   /// With [keepMessages], notes and replies stay unread until their conversation is opened.
-  /// With [keepAnnouncements], a إخبار عام stays unread until it is opened.
+  /// With [keepAnnouncements], a إخبار عام or a مقال stays unread until it is opened.
   Future<void> markAllRead({bool keepMessages = false, bool keepAnnouncements = false}) async {
     final ids = [
       for (final n in _items)
-        if (!n.read && !(keepMessages && n.isMessage) && !(keepAnnouncements && n.isAnnouncement)) n.id,
+        if (!n.read &&
+            !(keepMessages && n.isMessage) &&
+            !(keepAnnouncements && (n.isAnnouncement || n.isArticle)))
+          n.id,
     ];
     if (ids.isEmpty) return;
     _items = [for (final n in _items) ids.contains(n.id) ? n.asRead() : n];

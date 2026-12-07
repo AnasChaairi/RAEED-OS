@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_quill/flutter_quill.dart' show FlutterQuillLocalizations;
 
 import 'advisor/stats_store.dart';
+import 'articles/articles.dart';
 import 'auth/app_session.dart';
 import 'auth/change_password_screen.dart';
 import 'auth/messages.dart';
@@ -38,7 +40,11 @@ class RaeedApp extends StatelessWidget {
     this.inbox,
     this.homework,
     this.instructorInfo,
+    this.articles,
   });
+
+  /// المقالات: the مشرف العام writes them, parents read them.
+  final ArticlesStore? articles;
 
   /// «معلوماتي»: what each مؤطر writes about themselves.
   final InstructorInfoRepository? instructorInfo;
@@ -95,14 +101,20 @@ class RaeedApp extends StatelessWidget {
                   repo: homework,
                   child: InstructorInfoScope(
                   repo: instructorInfo,
+                  child: ArticlesScope(
+                  store: articles,
                   child: MaterialApp(
             title: 'رائد',
             debugShowCheckedModeBanner: false,
             theme: buildRaeedTheme(),
             locale: const Locale('ar', 'MA'),
             supportedLocales: const [Locale('ar', 'MA')],
-            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            localizationsDelegates: const [
+              ...GlobalMaterialLocalizations.delegates,
+              FlutterQuillLocalizations.delegate,
+            ],
             home: const SessionGate(),
+                  ),
                   ),
                   ),
                   ),

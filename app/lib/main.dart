@@ -12,6 +12,7 @@ import 'homework/homework.dart';
 import 'instructor/instructor_repository.dart';
 import 'instructor/instructor_store.dart';
 import 'messages/messages_repository.dart';
+import 'articles/articles.dart';
 import 'notifications/inbox.dart';
 import 'notifications/push.dart';
 import 'parent/parent_repository.dart';
@@ -28,9 +29,11 @@ Future<void> main() async {
   final client = Supabase.instance.client;
   final push = await FirebasePush.create(client);
   final inbox = InboxStore(SupabaseNotificationsRepository(client));
+  final articles = ArticlesStore(SupabaseArticlesRepository(client));
   final session = AppSession(SupabaseAuthRepository(client), prefs)
     ..beforeSignOut = () async {
       inbox.clear();
+      articles.clear();
       await push.unregister();
     };
   runApp(RaeedApp(
@@ -45,6 +48,7 @@ Future<void> main() async {
     inbox: inbox,
     homework: SupabaseHomeworkRepository(client),
     instructorInfo: SupabaseInstructorInfoRepository(client),
+    articles: articles,
   ));
   await session.start();
 }

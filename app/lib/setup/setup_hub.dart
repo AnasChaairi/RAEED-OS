@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../articles/article_screens.dart';
 import '../notifications/announcements.dart';
 import '../roles/app_role.dart';
 import '../theme/raeed_theme.dart';
@@ -87,6 +88,14 @@ class SetupHub extends StatelessWidget {
               title: 'الإخبارات العامة',
               lines: const ['نشر أخبار الأكاديمية للجميع أو لأدوار مختارة'],
               onTap: () => open(const AnnouncementsScreen()),
+            ),
+            const SizedBox(height: 8),
+            SetupRow(
+              key: const Key('setup-articles'),
+              leading: const _Badge(letter: 'م', color: 1),
+              title: 'المقالات',
+              lines: const ['كتابة مقالات بالصور لأولياء الأمور'],
+              onTap: () => open(const ArticlesScreen()),
             ),
             if (data.deletionRequests.isNotEmpty) ...[
               const SectionLabel('طلبات حذف الحساب'),
