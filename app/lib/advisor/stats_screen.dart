@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../articles/article_screens.dart';
 import '../notifications/announcements.dart';
 import '../instructor/models.dart';
 import '../profile/child_profile_screen.dart';
@@ -55,6 +56,8 @@ class StatsTab extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           const AnnouncementsDashboardCard(),
+          const SizedBox(height: 10),
+          const ArticlesDashboardCard(),
           const SizedBox(height: 10),
           Row(
             children: [

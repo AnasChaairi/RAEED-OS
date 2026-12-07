@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../advisor/stats_screen.dart';
 import '../advisor/stats_store.dart';
+import '../articles/article_screens.dart';
+import '../articles/articles.dart';
 import '../auth/delete_account.dart';
 import '../auth/phone.dart';
 import '../auth/session_scope.dart';
@@ -75,6 +77,7 @@ class _HomeShellState extends State<HomeShell> {
 
   void _refreshRole() {
     InboxScope.read(context)?.load();
+    if (widget.role == AppRole.parent || widget.role == AppRole.advisor) ArticlesScope.read(context)?.refresh();
     switch (widget.role) {
       case AppRole.instructor:
       case AppRole.supervisor:
@@ -118,7 +121,10 @@ class _HomeShellState extends State<HomeShell> {
   Widget _withCount(int i, Widget icon) {
     if (i != _messagesTab && i != _newsTab) return icon;
     final inbox = InboxScope.of(context);
-    final n = i == _newsTab ? inbox?.unreadAnnouncements.length ?? 0 : inbox?.unreadMessages() ?? 0;
+    final n = i == _newsTab
+        ? (inbox?.unreadAnnouncements.length ?? 0) +
+            (widget.role == AppRole.parent ? inbox?.unreadArticles.length ?? 0 : 0)
+        : inbox?.unreadMessages() ?? 0;
     return Badge(
       key: Key('tab-count-$i'),
       isLabelVisible: n > 0,
@@ -196,7 +202,7 @@ class _HomeShellState extends State<HomeShell> {
         (AppRole.parent, 0) => const ParentScheduleTab(),
         (AppRole.parent, 1) => const ParentMessagesTab(),
         (AppRole.parent, 2) => const ParentHomeworkTab(),
-        (AppRole.parent, 3) => const AnnouncementsList(),
+        (AppRole.parent, 3) => const ParentNewsTab(),
         (AppRole.parent, 4) => const ParentAccountTab(),
         _ => EmptyTab(tab: widget.role.tabs[i]),
       };
