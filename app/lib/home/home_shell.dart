@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../advisor/stats_screen.dart';
 import '../advisor/stats_store.dart';
-import '../articles/article_screens.dart';
+import '../articles/parent_news.dart';
 import '../articles/articles.dart';
 import '../auth/delete_account.dart';
 import '../auth/phone.dart';

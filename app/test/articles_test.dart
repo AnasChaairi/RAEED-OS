@@ -7,6 +7,7 @@ import 'package:flutter_quill/flutter_quill.dart' show FlutterQuillLocalizations
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raeed_os/articles/article_screens.dart';
 import 'package:raeed_os/articles/articles.dart';
+import 'package:raeed_os/articles/parent_news.dart';
 import 'package:raeed_os/notifications/inbox.dart';
 import 'package:raeed_os/roles/app_role.dart';
 
@@ -95,7 +96,7 @@ void main() {
     final store = ArticlesStore(repo);
     await tester.pumpWidget(_app(articles: store, home: const ArticlesScreen()));
     await tester.pumpAndSettle();
-    expect(find.text('لم تكتب أي مقال بعد.'), findsOneWidget);
+    expect(find.text('لم تكتب أي تربوية بعد.'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('new-article')));
     await tester.pumpAndSettle();
@@ -103,7 +104,7 @@ void main() {
     // Nothing written yet: publishing explains what is missing.
     await tester.tap(find.byKey(const Key('publish-article')));
     await tester.pumpAndSettle();
-    expect(find.text('اكتب عنوان المقال.'), findsOneWidget);
+    expect(find.text('اكتب العنوان.'), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
@@ -155,7 +156,7 @@ void main() {
     expect(store.published, isEmpty);
   });
 
-  testWidgets('parents see new articles under إخبارات › مقالات and read them', (tester) async {
+  testWidgets('parents see new تربويات under المستجدات › تربويات and read them', (tester) async {
     final repo = FakeArticlesRepository()
       ..items['a1'] = const Article(
         id: 'a1',
@@ -176,7 +177,7 @@ void main() {
       ..items.add(AppNotification(
         id: 'n1',
         kind: 'article',
-        title: 'مقال جديد: نصائح للعطلة',
+        title: 'تربوية جديدة: نصائح للعطلة',
         body: '',
         createdAt: DateTime.now(),
         articleId: 'a1',

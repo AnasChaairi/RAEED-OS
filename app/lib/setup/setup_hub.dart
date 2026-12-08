@@ -92,9 +92,9 @@ class SetupHub extends StatelessWidget {
             const SizedBox(height: 8),
             SetupRow(
               key: const Key('setup-articles'),
-              leading: const _Badge(letter: 'م', color: 1),
-              title: 'المقالات',
-              lines: const ['كتابة مقالات بالصور لأولياء الأمور'],
+              leading: const _Badge(letter: 'ت', color: 1),
+              title: 'التربويات',
+              lines: const ['كتابة تربويات بالصور لأولياء الأمور'],
               onTap: () => open(const ArticlesScreen()),
             ),
             if (data.deletionRequests.isNotEmpty) ...[

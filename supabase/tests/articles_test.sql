@@ -21,7 +21,7 @@ insert into person_roles values ('00000000-0000-0000-0000-00000000000a','parent'
 create function got(t text) returns text language sql security definer as $$
   select coalesce(string_agg(split_part(p.full_name, ' ', 1), ',' order by p.full_name), '-')
   from notification_outbox o join people p on p.id = o.recipient_id
-  where o.kind = 'article' and o.title = 'مقال جديد: ' || t
+  where o.kind = 'article' and o.title = 'تربوية جديدة: ' || t
 $$;
 create function check_eq(label text, actual text, expected text) returns text language plpgsql as $$
 begin

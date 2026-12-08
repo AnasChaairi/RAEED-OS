@@ -119,16 +119,126 @@ class AnnouncementsList extends StatelessWidget {
               style: text.bodyMedium?.copyWith(color: RaeedColors.grey),
             ),
           ],
-          for (final a in list) ...[
-            AnnouncementCard(
-              announcement: a,
-              fresh: freshIds.contains(a.id),
-              showAudience: canPublish,
-              onTap: () => openAnnouncement(context, a, canDelete: canPublish),
-            ),
-            const SizedBox(height: 12),
-          ],
+          ..._grouped(context, list, freshIds),
         ],
+      ),
+    );
+  }
+}
+
+/// The newest unread one as a big card, then the others under «هذا الأسبوع» and «سابقاً».
+extension on AnnouncementsList {
+  List<Widget> _grouped(BuildContext context, List<Announcement> list, Set<String?> freshIds) {
+    if (list.isEmpty) return const [];
+    final text = Theme.of(context).textTheme;
+    Widget label(String t) => Padding(
+          padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
+          child: Text(t, style: text.labelLarge?.copyWith(color: RaeedColors.grey, fontWeight: FontWeight.w600)),
+        );
+    final hero = list.firstWhere((a) => freshIds.contains(a.id), orElse: () => list.first);
+    final showHero = freshIds.contains(hero.id);
+    final rest = [for (final a in list) if (!showHero || a.id != hero.id) a];
+    final weekAgo = DateTime.now().subtract(const Duration(days: 7));
+    final recent = [for (final a in rest) if (a.createdAt.isAfter(weekAgo)) a];
+    final older = [for (final a in rest) if (!a.createdAt.isAfter(weekAgo)) a];
+    Widget card(Announcement a) => Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: AnnouncementCard(
+            announcement: a,
+            fresh: freshIds.contains(a.id),
+            showAudience: canPublish,
+            onTap: () => openAnnouncement(context, a, canDelete: canPublish),
+          ),
+        );
+    return [
+      if (showHero)
+        _NewsHero(announcement: hero, onTap: () => openAnnouncement(context, hero, canDelete: canPublish)),
+      if (recent.isNotEmpty) ...[label('هذا الأسبوع'), for (final a in recent) card(a)],
+      if (older.isNotEmpty) ...[label('سابقاً'), for (final a in older) card(a)],
+    ];
+  }
+}
+
+/// The newest unread إخبار, in star orange, with a «قراءة» button.
+class _NewsHero extends StatelessWidget {
+  const _NewsHero({required this.announcement, required this.onTap});
+
+  final Announcement announcement;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = announcement;
+    final text = Theme.of(context).textTheme;
+    return Material(
+      key: Key('announcement-${a.id}'),
+      borderRadius: BorderRadius.circular(22),
+      clipBehavior: Clip.antiAlias,
+      child: Ink(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: AlignmentDirectional.topStart,
+            end: AlignmentDirectional.bottomEnd,
+            colors: [Color(0xFFFFB627), RaeedColors.starEnd],
+          ),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          child: Stack(
+            children: [
+              PositionedDirectional(
+                end: -30,
+                top: -30,
+                child: Container(
+                  width: 130,
+                  height: 130,
+                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.14), shape: BoxShape.circle),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.25),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text('إخبار جديد · ${notificationTime(a.createdAt)}',
+                          style: text.labelSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w600)),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(a.title,
+                        style: text.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w700, height: 1.4)),
+                    const SizedBox(height: 6),
+                    Text(a.body,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.bodyMedium?.copyWith(color: Colors.white, height: 1.6)),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(a.authorName ?? 'المشرف العام',
+                              style: text.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.95))),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 7),
+                          decoration:
+                              BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+                          child: Text('قراءة',
+                              style: text.labelLarge?.copyWith(color: RaeedColors.starEnd, fontWeight: FontWeight.w700)),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -152,59 +262,64 @@ class AnnouncementCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = announcement;
     final text = Theme.of(context).textTheme;
+    final accent = fresh ? RaeedColors.starEnd : RaeedColors.blue;
     return Material(
       key: Key('announcement-${a.id}'),
-      color: fresh ? RaeedColors.starSoft : RaeedColors.surface,
+      color: RaeedColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         side: BorderSide(color: fresh ? RaeedColors.starStart : RaeedColors.line),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: const BoxDecoration(gradient: RaeedColors.star, shape: BoxShape.circle),
-                    child: const Icon(Icons.campaign, color: Colors.white, size: 20),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(a.title, style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                        Text(
-                          [notificationTime(a.createdAt), if (a.authorName != null) a.authorName!].join(' · '),
-                          style: text.bodySmall?.copyWith(color: RaeedColors.grey),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (fresh)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(color: RaeedColors.error, borderRadius: BorderRadius.circular(10)),
-                      child: Text('جديد', style: text.labelSmall?.copyWith(color: Colors.white)),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(a.body, maxLines: 4, overflow: TextOverflow.ellipsis, style: text.bodyMedium),
-              if (showAudience) ...[
-                const SizedBox(height: 8),
-                Text(
-                  'إلى: ${a.audienceLabel} · أُرسل إلى ${a.recipients} شخصاً',
-                  style: text.bodySmall?.copyWith(color: RaeedColors.blue),
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: fresh ? RaeedColors.starSoft : RaeedColors.surfaceAlt,
+                  borderRadius: BorderRadius.circular(14),
                 ),
-              ],
+                child: Icon(Icons.campaign, color: accent, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(a.title, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 2),
+                    Text(a.body,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.bodySmall?.copyWith(color: RaeedColors.grey, height: 1.55)),
+                    const SizedBox(height: 4),
+                    Text(
+                      [notificationTime(a.createdAt), if (a.authorName != null) a.authorName!].join(' · '),
+                      style: text.labelSmall?.copyWith(color: RaeedColors.grey),
+                    ),
+                    if (showAudience) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        'إلى: ${a.audienceLabel} · أُرسل إلى ${a.recipients} شخصاً',
+                        style: text.bodySmall?.copyWith(color: RaeedColors.blue),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (fresh)
+                Container(
+                  width: 9,
+                  height: 9,
+                  margin: const EdgeInsetsDirectional.only(start: 6, top: 6),
+                  decoration: const BoxDecoration(color: RaeedColors.error, shape: BoxShape.circle),
+                ),
             ],
           ),
         ),
@@ -282,34 +397,57 @@ class _AnnouncementScreenState extends State<AnnouncementScreen> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(22, 12, 22, 48),
         children: [
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              decoration: BoxDecoration(color: RaeedColors.starSoft, borderRadius: BorderRadius.circular(20)),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.campaign, size: 15, color: RaeedColors.starEnd),
+                  const SizedBox(width: 6),
+                  Text('إخبار عام',
+                      style: text.labelMedium?.copyWith(color: RaeedColors.starEnd, fontWeight: FontWeight.w600)),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(a.title, style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.45)),
+          const SizedBox(height: 12),
           Row(
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: const BoxDecoration(gradient: RaeedColors.star, shape: BoxShape.circle),
-                child: const Icon(Icons.campaign, color: Colors.white),
+              CircleAvatar(
+                radius: 18,
+                backgroundColor: RaeedColors.starEnd,
+                child: Text((a.authorName ?? 'م').characters.first,
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
               ),
-              const SizedBox(width: 12),
-              Expanded(child: Text(a.title, style: text.headlineSmall)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(a.authorName ?? 'المشرف العام',
+                        style: text.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
+                    Text(notificationTime(a.createdAt), style: text.bodySmall?.copyWith(color: RaeedColors.grey)),
+                  ],
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 8),
-          Text(
-            [notificationTime(a.createdAt), if (a.authorName != null) a.authorName!].join(' · '),
-            style: text.bodySmall?.copyWith(color: RaeedColors.grey),
-          ),
           if (widget.canDelete) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: 8),
             Text(
               'إلى: ${a.audienceLabel} · أُرسل إلى ${a.recipients} شخصاً',
               style: text.bodySmall?.copyWith(color: RaeedColors.blue),
             ),
           ],
-          const SizedBox(height: 20),
-          SelectableText(a.body, style: text.bodyLarge?.copyWith(height: 1.6)),
+          const Divider(height: 30),
+          SelectableText(a.body, style: text.bodyLarge?.copyWith(fontSize: 16.5, height: 1.9, color: RaeedColors.ink)),
         ],
       ),
     );

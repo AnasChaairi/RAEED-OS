@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../notifications/announcements.dart';
 import '../notifications/inbox.dart';
 import '../setup/setup_repository.dart';
 import '../setup/widgets.dart';
@@ -135,9 +134,24 @@ class _ImageEmbedBuilder extends EmbedBuilder {
 
 DefaultStyles _readingStyles(BuildContext context) {
   final base = DefaultStyles.getInstance(context);
-  final body = Theme.of(context).textTheme.bodyLarge!.copyWith(height: 1.7, color: RaeedColors.ink);
+  final body = Theme.of(context).textTheme.bodyLarge!.copyWith(fontSize: 16.5, height: 1.9, color: RaeedColors.ink);
+  TextStyle heading(double size) =>
+      body.copyWith(fontSize: size, height: 1.5, fontWeight: FontWeight.w700, color: RaeedColors.blue);
   return base.merge(DefaultStyles(
     paragraph: DefaultTextBlockStyle(body, HorizontalSpacing.zero, const VerticalSpacing(4, 4), VerticalSpacing.zero, null),
+    h1: DefaultTextBlockStyle(heading(22), HorizontalSpacing.zero, const VerticalSpacing(16, 6), VerticalSpacing.zero, null),
+    h2: DefaultTextBlockStyle(heading(19), HorizontalSpacing.zero, const VerticalSpacing(14, 4), VerticalSpacing.zero, null),
+    h3: DefaultTextBlockStyle(heading(17), HorizontalSpacing.zero, const VerticalSpacing(12, 4), VerticalSpacing.zero, null),
+    quote: DefaultTextBlockStyle(
+      body.copyWith(fontWeight: FontWeight.w500, color: const Color(0xFF3730A3)),
+      const HorizontalSpacing(14, 14),
+      const VerticalSpacing(10, 10),
+      const VerticalSpacing(2, 2),
+      BoxDecoration(
+        color: const Color(0xFFF5F3FF),
+        borderRadius: BorderRadius.circular(10),
+      ),
+    ),
   ));
 }
 
@@ -257,7 +271,7 @@ class ArticlesList extends StatelessWidget {
               key: const Key('new-article'),
               onPressed: () => openArticleEditor(context),
               icon: const Icon(Icons.edit_note),
-              label: const Text('مقال جديد'),
+              label: const Text('تربوية جديدة'),
             ),
             const SizedBox(height: 16),
           ],
@@ -269,10 +283,10 @@ class ArticlesList extends StatelessWidget {
               !store.loaded
                   ? 'جارٍ التحميل…'
                   : store.failed
-                      ? 'تعذّر تحميل المقالات. اسحب للأسفل للمحاولة مجدداً.'
+                      ? 'تعذّر تحميل التربويات. اسحب للأسفل للمحاولة مجدداً.'
                       : forAuthor
-                          ? 'لم تكتب أي مقال بعد.'
-                          : 'لا توجد مقالات بعد.',
+                          ? 'لم تكتب أي تربوية بعد.'
+                          : 'لا توجد تربويات بعد.',
               textAlign: TextAlign.center,
               style: text.bodyMedium?.copyWith(color: RaeedColors.grey),
             ),
@@ -298,7 +312,7 @@ class ArticlesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('المقالات')),
+        appBar: AppBar(title: const Text('التربويات')),
         body: const ArticlesList(forAuthor: true),
       );
 }
@@ -338,12 +352,12 @@ class ArticlesDashboardCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('المقالات', style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                        Text('التربويات', style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                         Text(
                           latest == null
-                              ? 'اكتب مقالات بالصور لأولياء الأمور.'
+                              ? 'اكتب تربويات بالصور لأولياء الأمور.'
                               : [
-                                  'آخر مقال: ${latest.title}',
+                                  'آخر تربوية: ${latest.title}',
                                   if (drafts > 0) '$drafts ${drafts == 1 ? 'مسودة' : 'مسودات'}',
                                 ].join(' · '),
                           maxLines: 1,
@@ -361,7 +375,7 @@ class ArticlesDashboardCard extends StatelessWidget {
                 key: const Key('dashboard-new-article'),
                 onPressed: () => openArticleEditor(context),
                 icon: const Icon(Icons.edit_note),
-                label: const Text('مقال جديد'),
+                label: const Text('تربوية جديدة'),
               ),
             ],
           ),
@@ -379,7 +393,8 @@ Future<void> openArticle(BuildContext context, Article a) {
   return Navigator.push<void>(context, MaterialPageRoute(builder: (_) => ArticleScreen(article: a)));
 }
 
-/// One article, as parents read it. [preview]: the مشرف العام checks it before publishing.
+/// One تربوية, as parents read it: the cover across the top, then the text on a rounded
+/// sheet. [preview]: the مشرف العام checks it before publishing.
 class ArticleScreen extends StatefulWidget {
   const ArticleScreen({super.key, required this.article, this.preview = false});
 
@@ -407,36 +422,31 @@ class _ArticleScreenState extends State<ArticleScreen> {
   Widget build(BuildContext context) {
     final a = widget.article;
     final text = Theme.of(context).textTheme;
-    return Scaffold(
-      appBar: AppBar(title: Text(widget.preview ? 'معاينة المقال' : 'مقال')),
-      body: ListView(
-        key: const Key('article-reader'),
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
+    final cover = a.coverPath;
+    final sheet = Container(
+      color: RaeedColors.surface,
+      padding: EdgeInsets.fromLTRB(22, cover == null ? 16 : 0, 22, 48),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (widget.preview)
             Container(
-              margin: const EdgeInsets.only(bottom: 12),
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 14),
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(color: RaeedColors.starSoft, borderRadius: BorderRadius.circular(12)),
-              child: const Text('هكذا سيظهر المقال لأولياء الأمور.'),
+              child: const Text('هكذا ستظهر لأولياء الأمور.'),
             ),
-          if (a.coverPath != null) ...[
-            ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: ArticleImage(path: a.coverPath!, aspectRatio: 16 / 9),
-            ),
-            const SizedBox(height: 16),
-          ],
-          Text(a.title, style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.4)),
-          const SizedBox(height: 6),
-          Text(
-            [
-              if (!widget.preview) _date(a.shownDate),
-              if (a.authorName != null) a.authorName!,
-            ].where((s) => s.isNotEmpty).join(' · '),
-            style: text.bodySmall?.copyWith(color: RaeedColors.grey),
+          const TarbawiyatTag(),
+          const SizedBox(height: 10),
+          Text(a.title, style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.45)),
+          const SizedBox(height: 12),
+          ReadingByline(
+            name: a.authorName ?? 'المشرف العام',
+            details: [if (!widget.preview) _date(a.shownDate), a.readingLabel].where((s) => s.isNotEmpty).join(' · '),
+            color: RaeedColors.violetDeep,
           ),
-          const Divider(height: 28),
+          const Divider(height: 30),
           QuillEditor.basic(
             controller: _controller,
             config: QuillEditorConfig(
@@ -448,6 +458,110 @@ class _ArticleScreenState extends State<ArticleScreen> {
           ),
         ],
       ),
+    );
+    return Scaffold(
+      backgroundColor: RaeedColors.surface,
+      body: CustomScrollView(
+        key: const Key('article-reader'),
+        slivers: [
+          SliverAppBar(
+            pinned: true,
+            expandedHeight: cover == null ? null : 270,
+            backgroundColor: RaeedColors.surface,
+            surfaceTintColor: Colors.transparent,
+            // Over the cover the picture speaks for itself.
+            title: cover == null ? Text(widget.preview ? 'معاينة' : 'تربويات') : null,
+            leading: Padding(
+              padding: const EdgeInsets.all(8),
+              child: IconButton.filledTonal(
+                style: IconButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: 0.9)),
+                tooltip: 'رجوع',
+                onPressed: () => Navigator.maybePop(context),
+                icon: const BackButtonIcon(),
+              ),
+            ),
+            flexibleSpace: cover == null
+                ? null
+                : FlexibleSpaceBar(
+                    collapseMode: CollapseMode.parallax,
+                    background: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        ArticleImage(path: cover),
+                        // The text sheet's rounded top, over the bottom of the cover.
+                        const Align(
+                          alignment: Alignment.bottomCenter,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: RaeedColors.surface,
+                              borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+                            ),
+                            child: SizedBox(height: 26, width: double.infinity),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+          ),
+          SliverToBoxAdapter(child: sheet),
+        ],
+      ),
+    );
+  }
+}
+
+/// The violet «تربويات» label.
+class TarbawiyatTag extends StatelessWidget {
+  const TarbawiyatTag({super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+        decoration: BoxDecoration(color: RaeedColors.violetSoft, borderRadius: BorderRadius.circular(20)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.menu_book, size: 15, color: RaeedColors.violetDeep),
+            const SizedBox(width: 6),
+            Text('تربويات',
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: RaeedColors.violetDeep,
+                      fontWeight: FontWeight.w600,
+                    )),
+          ],
+        ),
+      );
+}
+
+/// Who wrote it, and when: a round initial, the name, then [details].
+class ReadingByline extends StatelessWidget {
+  const ReadingByline({super.key, required this.name, required this.details, required this.color});
+
+  final String name;
+  final String details;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Row(
+      children: [
+        CircleAvatar(
+          radius: 18,
+          backgroundColor: color,
+          child: Text(name.characters.first, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(name, style: text.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
+              if (details.isNotEmpty) Text(details, style: text.bodySmall?.copyWith(color: RaeedColors.grey)),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -581,9 +695,9 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
       );
 
   String? _problem() {
-    if (_title.text.trim().isEmpty) return 'اكتب عنوان المقال.';
+    if (_title.text.trim().isEmpty) return 'اكتب العنوان.';
     final a = _current();
-    if (a.excerpt.isEmpty && embeddedImages(a.content).isEmpty) return 'اكتب نص المقال.';
+    if (a.excerpt.isEmpty && embeddedImages(a.content).isEmpty) return 'اكتب النص.';
     return null;
   }
 
@@ -620,7 +734,7 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
   }
 
   Future<void> _saveDraft() async {
-    if (await _save() && mounted) _snack(_published ? 'حُفظت التعديلات.' : 'حُفظ المقال كمسودة.');
+    if (await _save() && mounted) _snack(_published ? 'حُفظت التعديلات.' : 'حُفظت كمسودة.');
   }
 
   Future<void> _publish() async {
@@ -631,12 +745,12 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
       context: context,
       builder: (dialog) => StatefulBuilder(
         builder: (dialog, setDialog) => AlertDialog(
-          title: const Text('نشر المقال؟'),
+          title: const Text('نشر التربوية؟'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('يظهر المقال لجميع أولياء الأمور في قسم «مقالات».'),
+              const Text('تظهر لجميع أولياء الأمور في قسم «تربويات».'),
               if (!_notified)
                 SwitchListTile(
                   key: const Key('article-notify'),
@@ -666,7 +780,7 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
       if (!mounted) return;
       _published = true;
       if (notify) _notified = true;
-      _snack(n > 0 ? 'نُشر المقال وأُرسل إشعار إلى $n من أولياء الأمور.' : 'نُشر المقال.');
+      _snack(n > 0 ? 'نُشرت وأُرسل إشعار إلى $n من أولياء الأمور.' : 'نُشرت التربوية.');
       Navigator.pop(context);
     } on SetupError catch (e) {
       if (mounted) _snack(setupFailureMessage(e.failure));
@@ -681,7 +795,7 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
       await _store.unpublish(_id);
       if (!mounted) return;
       setState(() => _published = false);
-      _snack('أُلغي النشر: المقال الآن مسودة لا يراها أولياء الأمور.');
+      _snack('أُلغي النشر: أصبحت مسودة لا يراها أولياء الأمور.');
     } on SetupError catch (e) {
       if (mounted) _snack(setupFailureMessage(e.failure));
     } finally {
@@ -693,8 +807,8 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: const Text('حذف هذا المقال؟'),
-        content: const Text('يُحذف المقال وصوره، ويختفي عند أولياء الأمور ومن إشعاراتهم.'),
+        title: const Text('حذف هذه التربوية؟'),
+        content: const Text('تُحذف مع صورها، وتختفي عند أولياء الأمور ومن إشعاراتهم.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('إلغاء')),
           TextButton(
@@ -761,7 +875,7 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(widget.article == null ? 'مقال جديد' : 'تعديل المقال'),
+          title: Text(widget.article == null ? 'تربوية جديدة' : 'تعديل التربوية'),
           actions: [
             IconButton(
               key: const Key('preview-article'),
@@ -780,7 +894,7 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
                 if (_published) const PopupMenuItem(value: 'unpublish', child: Text('إلغاء النشر')),
                 const PopupMenuItem(
                   value: 'delete',
-                  child: Text('حذف المقال', style: TextStyle(color: RaeedColors.error)),
+                  child: Text('حذف التربوية', style: TextStyle(color: RaeedColors.error)),
                 ),
               ],
             ),
@@ -813,7 +927,7 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
                             controller: _title,
                             maxLength: 200,
                             style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-                            decoration: const InputDecoration(hintText: 'عنوان المقال', counterText: ''),
+                            decoration: const InputDecoration(hintText: 'العنوان', counterText: ''),
                           ),
                         ],
                       ),
@@ -866,7 +980,7 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
                 focusNode: _editorFocus,
                 scrollController: _editorScroll,
                 config: QuillEditorConfig(
-                  placeholder: 'اكتب نص المقال هنا…',
+                  placeholder: 'اكتب النص هنا…',
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
                   customStyles: _readingStyles(context),
                   embedBuilders: const [_ImageEmbedBuilder()],
@@ -960,46 +1074,6 @@ class _CoverPicker extends StatelessWidget {
                   icon: const Icon(Icons.close, size: 18),
                 ),
               ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The parent's «إخبارات» tab: إخبارات عامة and مقالات, each with its unread count.
-class ParentNewsTab extends StatelessWidget {
-  const ParentNewsTab({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final inbox = InboxScope.of(context);
-    final news = inbox?.unreadAnnouncements.length ?? 0;
-    final articles = inbox?.unreadArticles.length ?? 0;
-    Widget label(String text, int n, Key key) => Tab(
-          key: key,
-          child: Badge(
-            isLabelVisible: n > 0,
-            backgroundColor: RaeedColors.error,
-            label: Text('$n'),
-            offset: const Offset(14, -4),
-            child: Text(text),
-          ),
-        );
-    return DefaultTabController(
-      length: 2,
-      // A new article waiting and no new news: open on the articles.
-      initialIndex: articles > 0 && news == 0 ? 1 : 0,
-      child: Column(
-        children: [
-          TabBar(tabs: [
-            label('الإخبارات العامة', news, const Key('subtab-news')),
-            label('مقالات', articles, const Key('subtab-articles')),
-          ]),
-          const Expanded(
-            child: TabBarView(
-              children: [AnnouncementsList(), ArticlesList()],
             ),
           ),
         ],
