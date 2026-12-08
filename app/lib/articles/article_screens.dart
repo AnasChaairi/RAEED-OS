@@ -902,11 +902,17 @@ class _ArticleEditorScreenState extends State<ArticleEditorScreen> {
         ),
         body: Column(
           children: [
-            // Out of the way while writing, so the text has room above the keyboard.
+            // While typing the text with the keyboard open, the title and cover fold into a
+            // slim bar so the text has room; tapping the bar (or closing the keyboard)
+            // brings them back.
             AnimatedSize(
               duration: const Duration(milliseconds: 180),
-              child: _editing
-                  ? const SizedBox(width: double.infinity)
+              child: _editing && MediaQuery.viewInsetsOf(context).bottom > 0
+                  ? _CollapsedHeader(
+                      title: _title.text.trim(),
+                      cover: _cover,
+                      onExpand: _editorFocus.unfocus,
+                    )
                   : Padding(
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                       child: Column(
@@ -1077,6 +1083,62 @@ class _CoverPicker extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The title and cover, folded while the text is being typed. Tapping opens them again.
+class _CollapsedHeader extends StatelessWidget {
+  const _CollapsedHeader({required this.title, required this.cover, required this.onExpand});
+
+  final String title;
+  final String? cover;
+  final VoidCallback onExpand;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Material(
+      key: const Key('article-header-collapsed'),
+      color: RaeedColors.surfaceAlt,
+      child: InkWell(
+        onTap: onExpand,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: SizedBox(
+                  width: 36,
+                  height: 36,
+                  child: cover == null
+                      ? const ColoredBox(
+                          color: RaeedColors.surface,
+                          child: Icon(Icons.image_outlined, size: 20, color: RaeedColors.grey),
+                        )
+                      : ArticleImage(path: cover!),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  title.isEmpty ? 'بدون عنوان' : title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: title.isEmpty ? RaeedColors.grey : RaeedColors.ink,
+                  ),
+                ),
+              ),
+              const Icon(Icons.edit_outlined, size: 18, color: RaeedColors.blue),
+              const SizedBox(width: 4),
+              Text('العنوان والغلاف', style: text.labelMedium?.copyWith(color: RaeedColors.blue)),
+            ],
+          ),
+        ),
       ),
     );
   }

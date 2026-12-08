@@ -207,4 +207,33 @@ void main() {
     await inbox.markAllRead(keepAnnouncements: true);
     expect(inbox.unreadArticles, hasLength(1));
   });
+
+  testWidgets('while typing with the keyboard open, the title and cover fold into a bar that opens them again',
+      (tester) async {
+    final store = ArticlesStore(FakeArticlesRepository());
+    await tester.pumpWidget(_app(articles: store, home: const ArticleEditorScreen()));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('article-title')), 'عنواني');
+
+    await tester.tap(find.byKey(const Key('article-body')));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 600);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('article-header-collapsed')), findsOneWidget);
+    expect(find.byKey(const Key('article-title')), findsNothing);
+    expect(find.text('عنواني'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('article-header-collapsed')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('article-title')), findsOneWidget);
+    expect(find.byKey(const Key('article-cover')), findsOneWidget);
+
+    // Closing the keyboard also brings them back.
+    await tester.tap(find.byKey(const Key('article-body')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('article-header-collapsed')), findsOneWidget);
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('article-title')), findsOneWidget);
+  });
 }
