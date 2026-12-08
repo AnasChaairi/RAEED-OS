@@ -488,8 +488,8 @@ class SessionObservation {
   );
 }
 
-/// An instructor's notice that they will miss a session, with the reason. The category
-/// supervisor hears of it.
+/// An instructor's absence from a session: their own notice, with the reason, or a record
+/// the category supervisor made (reason optional). The category supervisor hears of it.
 class InstructorAbsence {
   const InstructorAbsence({
     required this.id,
@@ -497,28 +497,45 @@ class InstructorAbsence {
     required this.personId,
     required this.reason,
     required this.createdAt,
+    this.reportedBy,
   });
 
   final String id;
   final String sessionId;
   final String personId;
+
+  /// Empty when the supervisor gave none.
   final String reason;
   final DateTime createdAt;
+
+  /// Who recorded it. Null on older notices, which the instructor gave themself.
+  final String? reportedBy;
+
+  /// Recorded by the مشرف الفئة rather than the instructor.
+  bool get bySupervisor => reportedBy != null && reportedBy != personId;
+
+  /// The reason, or a word that there is none, and who recorded it.
+  String get label => [
+    reason.isEmpty ? 'بلا سبب' : reason,
+    if (bySupervisor) 'سجّله مشرف الفئة',
+  ].join(' · ');
 
   Map<String, Object?> toJson() => {
     'id': id,
     'session_id': sessionId,
     'person_id': personId,
-    'reason': reason,
+    'reason': reason.isEmpty ? null : reason,
     'created_at': createdAt.toUtc().toIso8601String(),
+    'reported_by': reportedBy,
   };
 
   static InstructorAbsence fromJson(Map<String, dynamic> j) => InstructorAbsence(
     id: j['id'] as String,
     sessionId: j['session_id'] as String,
     personId: j['person_id'] as String,
-    reason: j['reason'] as String,
+    reason: j['reason'] as String? ?? '',
     createdAt: DateTime.parse(j['created_at'] as String).toLocal(),
+    reportedBy: j['reported_by'] as String?,
   );
 }
 

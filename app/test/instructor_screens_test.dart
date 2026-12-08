@@ -535,6 +535,55 @@ void main() {
     expect(find.byKey(const Key('report-absence')), findsOneWidget);
   });
 
+  testWidgets('a category supervisor records an instructor absent from a past session without a reason, and removes it',
+      (tester) async {
+    final repo = seededInstructorRepo(me: 'someone-else', today: today);
+    repo.groups[0] = repo.groups[0].withInstructors(['sara'], supervisors: [me]);
+    await openInstructor(tester, repo: repo, role: AppRole.supervisor);
+    await tab(tester, 'فئتي');
+    await tester.tap(find.text('فئة النجوم'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('الحصص'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('group-previous-week')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(SessionCard), matching: find.textContaining('مراجعة الحفظ')).first);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('record-instructor-absence')), 200);
+    await tester.tap(find.byKey(const Key('record-instructor-absence')));
+    await tester.pumpAndSettle();
+    expect(find.text('سارة الإدريسي'), findsOneWidget, reason: 'the only instructor is picked already');
+    await tester.tap(find.byKey(const Key('confirm-instructor-absence')));
+    await tester.pumpAndSettle();
+    expect(repo.calls, contains('recordInstructorAbsence last-week sara -'));
+    expect(find.text('بلا سبب · سجّله مشرف الفئة'), findsOneWidget);
+    expect(find.byKey(const Key('record-instructor-absence')), findsNothing, reason: 'nobody left to mark');
+
+    await tester.tap(find.byKey(const Key('remove-absence-sara')));
+    await tester.pumpAndSettle();
+    expect(repo.absences, isEmpty);
+    expect(find.byKey(const Key('record-instructor-absence')), findsOneWidget);
+  });
+
+  testWidgets('an instructor sees an absence the supervisor recorded and cannot take it back', (tester) async {
+    final repo = seededInstructorRepo(me: me, today: today);
+    repo.absences.add(InstructorAbsence(
+      id: 'x1',
+      sessionId: 'today',
+      personId: me,
+      reason: 'لم يحضر',
+      createdAt: today,
+      reportedBy: 'nadia',
+    ));
+    await openInstructor(tester, repo: repo);
+    await tab(tester, 'الحصص');
+    await tester.tap(find.textContaining('حفظ سورة الملك').first);
+    await tester.pumpAndSettle();
+    expect(find.text('سجّل مشرف الفئة غيابك عن هذه الحصة'), findsOneWidget);
+    expect(find.byKey(const Key('withdraw-absence')), findsNothing);
+    expect(find.byKey(const Key('record-instructor-absence')), findsNothing);
+  });
+
   testWidgets('مواعيدي lists the month of sessions without an absence button; absences go through الحصص', (tester) async {
     await openInstructor(tester);
     expect(find.byKey(const Key('month-label')), findsOneWidget);

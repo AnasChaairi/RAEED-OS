@@ -65,6 +65,10 @@ abstract interface class InstructorRepository {
   /// Takes back a notice of absence.
   Future<void> withdrawAbsence(String absenceId);
 
+  /// The مشرف الفئة records that [personId] is absent from [sessionId], with an optional
+  /// [reason]. The instructor and the مشرف عام are notified.
+  Future<void> recordInstructorAbsence(String sessionId, String personId, String? reason);
+
   /// Plans a نشاط نوعي for its groups. Parents, instructors and supervisors are notified.
   /// Returns its id.
   Future<String> createActivity(SpecialActivity draft);
@@ -200,7 +204,7 @@ class SupabaseInstructorRepository implements InstructorRepository {
       for (var i = 0; i < ids.length; i += 100) {
         final rows = await _db
             .from('instructor_absences')
-            .select('id, session_id, person_id, reason, created_at')
+            .select()
             .inFilter('session_id', ids.sublist(i, i + 100 > ids.length ? ids.length : i + 100));
         absences.addAll(rows.map(InstructorAbsence.fromJson));
       }
@@ -282,6 +286,16 @@ class SupabaseInstructorRepository implements InstructorRepository {
   @override
   Future<void> withdrawAbsence(String absenceId) =>
       guardSupabase(() => _db.from('instructor_absences').delete().eq('id', absenceId));
+
+  @override
+  Future<void> recordInstructorAbsence(String sessionId, String personId, String? reason) => guardSupabase(
+    () => _db.from('instructor_absences').insert({
+      'session_id': sessionId,
+      'person_id': personId,
+      'reason': reason,
+      'reported_by': _me,
+    }),
+  );
 
   @override
   Future<String> createActivity(SpecialActivity draft) => guardSupabase(() async {

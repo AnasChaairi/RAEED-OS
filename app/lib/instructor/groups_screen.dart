@@ -761,7 +761,7 @@ class _PresenceRow extends StatelessWidget {
         subtitle: Text(
           [
             '${dayLabel(session.date, now)} · ${session.timeLabel}',
-            if (absence != null) 'السبب: ${absence.reason}',
+            if (absence != null) absence.bySupervisor ? 'غاب · ${absence.label}' : 'السبب: ${absence.label}',
           ].join('\n'),
         ),
         trailing: Text(
