@@ -366,9 +366,27 @@ class SessionDetailScreen extends StatelessWidget {
                 child: ListTile(
                   leading: const Icon(Icons.person_off_outlined, color: RaeedColors.error),
                   title: Text(data.staffNames[a.personId] ?? 'مؤطر'),
-                  subtitle: Text(a.reason),
+                  subtitle: Text(a.label),
+                  trailing: a.bySupervisor && store.view == StaffView.supervising
+                      ? IconButton(
+                          key: Key('remove-absence-${a.personId}'),
+                          tooltip: 'إلغاء تسجيل الغياب',
+                          icon: const Icon(Icons.close),
+                          onPressed: () => _removeRecorded(context, a),
+                        )
+                      : null,
                 ),
               ),
+          ],
+          if (store.canRecordInstructorAbsence(s) &&
+              store.runnersOf(s).any((id) => data.absenceOf(s.id, id) == null)) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              key: const Key('record-instructor-absence'),
+              onPressed: () => _recordInstructorAbsence(context, s),
+              icon: const Icon(Icons.person_off_outlined),
+              label: const Text('تسجيل غياب مؤطر'),
+            ),
           ],
           if (childAbsences.isNotEmpty && !s.cancelled) ...[
             const SectionLabel('غياب الأطفال (أبلغ أولياء الأمور)'),
@@ -393,9 +411,9 @@ class SessionDetailScreen extends StatelessWidget {
               color: RaeedColors.starSoft,
               child: ListTile(
                 leading: const Icon(Icons.person_off_outlined, color: RaeedColors.starEnd),
-                title: const Text('أبلغت بغيابك عن هذه الحصة'),
-                subtitle: Text(mine.reason),
-                trailing: over
+                title: Text(mine.bySupervisor ? 'سجّل مشرف الفئة غيابك عن هذه الحصة' : 'أبلغت بغيابك عن هذه الحصة'),
+                subtitle: Text(mine.label),
+                trailing: over || mine.bySupervisor
                     ? null
                     : TextButton(
                         key: const Key('withdraw-absence'),
@@ -486,6 +504,36 @@ class SessionDetailScreen extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context);
     try {
       await InstructorScope.read(context).withdrawAbsence(a);
+    } on SetupError catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(setupFailureMessage(e.failure))));
+    }
+  }
+
+  Future<void> _recordInstructorAbsence(BuildContext context, Session s) async {
+    final store = InstructorScope.read(context);
+    final candidates = [
+      for (final id in store.runnersOf(s))
+        if (store.data.absenceOf(s.id, id) == null) (id, store.data.staffNames[id] ?? 'مؤطر'),
+    ];
+    final result = await showDialog<(String, String?)>(
+      context: context,
+      builder: (_) => _RecordAbsenceDialog(instructors: candidates),
+    );
+    if (result == null || !context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await store.recordInstructorAbsence(s, result.$1, result.$2);
+      messenger.showSnackBar(const SnackBar(content: Text('سُجّل الغياب ووصل إشعار إلى المؤطر.')));
+    } on SetupError catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(setupFailureMessage(e.failure))));
+    }
+  }
+
+  Future<void> _removeRecorded(BuildContext context, InstructorAbsence a) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await InstructorScope.read(context).withdrawAbsence(a);
+      messenger.showSnackBar(const SnackBar(content: Text('أُلغي تسجيل الغياب.')));
     } on SetupError catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(setupFailureMessage(e.failure))));
     }
@@ -667,6 +715,80 @@ class _AbsenceDialogState extends State<_AbsenceDialog> {
           key: const Key('confirm-absence'),
           onPressed: ok ? () => Navigator.pop(context, _reason.text.trim()) : null,
           child: const Text('إرسال'),
+        ),
+      ],
+    );
+  }
+}
+
+/// The مشرف الفئة picks which instructor is absent and may give a reason. Pops
+/// (person id, reason or null), or null.
+class _RecordAbsenceDialog extends StatefulWidget {
+  const _RecordAbsenceDialog({required this.instructors});
+
+  /// (id, name) of the instructors who run the session and are not yet marked absent.
+  final List<(String, String)> instructors;
+
+  @override
+  State<_RecordAbsenceDialog> createState() => _RecordAbsenceDialogState();
+}
+
+class _RecordAbsenceDialogState extends State<_RecordAbsenceDialog> {
+  final _reason = TextEditingController();
+  late String? _person = widget.instructors.length == 1 ? widget.instructors.first.$1 : null;
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('تسجيل غياب مؤطر'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('يُحسب غياباً في سجل المؤطر، ويصله إشعار بذلك.'),
+            const SizedBox(height: 6),
+            RadioGroup<String>(
+              groupValue: _person,
+              onChanged: (v) => setState(() => _person = v),
+              child: Column(
+                children: [
+                  for (final (id, name) in widget.instructors)
+                    RadioListTile<String>(
+                      key: Key('absent-$id'),
+                      value: id,
+                      title: Text(name),
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                ],
+              ),
+            ),
+            TextField(
+              key: const Key('instructor-absence-reason'),
+              controller: _reason,
+              maxLines: 2,
+              decoration: const InputDecoration(labelText: 'السبب (اختياري)'),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('رجوع')),
+        FilledButton(
+          key: const Key('confirm-instructor-absence'),
+          onPressed: _person == null
+              ? null
+              : () {
+                  final r = _reason.text.trim();
+                  Navigator.pop(context, (_person!, r.isEmpty ? null : r));
+                },
+          child: const Text('تسجيل'),
         ),
       ],
     );

@@ -313,6 +313,21 @@ class InstructorStore extends ChangeNotifier {
     await refresh();
   }
 
+  /// Whether the signed-in مشرف الفئة may record an instructor's absence from [s]: a
+  /// session of their فئة, not cancelled nor replaced by a نشاط نوعي.
+  bool canRecordInstructorAbsence(Session s) =>
+      _view == StaffView.supervising && !s.cancelled && _data.replacedBy(s) == null && _data.group(s.groupId) != null;
+
+  /// The instructors who run [s]: those picked for it, or else the teachers of its group.
+  List<String> runnersOf(Session s) =>
+      s.instructorIds.isNotEmpty ? s.instructorIds : (_data.group(s.groupId)?.instructorIds ?? const []);
+
+  /// The مشرف الفئة records that [personId] is absent from [s]. Throws [SetupError].
+  Future<void> recordInstructorAbsence(Session s, String personId, String? reason) async {
+    await _repo.recordInstructorAbsence(s.id, personId, reason);
+    await refresh();
+  }
+
   /// Throws [SetupError].
   Future<void> logAttempt(AbsenceAlert a) async {
     await _repo.logAttempt(a.id);

@@ -308,7 +308,7 @@ class _Appointment extends StatelessWidget {
             [?group?.name, s.placeLabel].join(' · '),
             if (s.cancelled) 'ملغاة',
             if (by != null) by.replacesLabel,
-            if (absence != null) 'غيابك: ${absence.reason}',
+            if (absence != null) 'غيابك: ${absence.label}',
           ].join('\n'),
           style: absence != null || off ? text.bodySmall?.copyWith(color: RaeedColors.error) : null,
         ),

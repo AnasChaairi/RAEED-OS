@@ -310,6 +310,20 @@ class FakeInstructorRepository implements InstructorRepository {
     absences.removeWhere((a) => a.id == absenceId);
   }
 
+  @override
+  Future<void> recordInstructorAbsence(String sessionId, String personId, String? reason) async {
+    _check();
+    calls.add('recordInstructorAbsence $sessionId $personId ${reason ?? '-'}');
+    absences.add(InstructorAbsence(
+      id: 'a${_ids++}',
+      sessionId: sessionId,
+      personId: personId,
+      reason: reason ?? '',
+      createdAt: DateTime(2026, 10, 1),
+      reportedBy: me,
+    ));
+  }
+
   SpecialActivity _withId(SpecialActivity d, String id, {bool? cancelled, String? reason}) => SpecialActivity(
     id: id,
     kind: d.kind,
