@@ -22,6 +22,17 @@ abstract final class RaeedColors {
   static const line = Color(0xFFD7E4F2);
   static const error = Color(0xFFC2341D);
 
+  /// Violet, for التربويات only.
+  static const violet = Color(0xFF7B5CFA);
+  static const violetDeep = Color(0xFF4F46E5);
+  static const violetSoft = Color(0xFFEEEBFF);
+
+  static const violetGradient = LinearGradient(
+    begin: AlignmentDirectional.topStart,
+    end: AlignmentDirectional.bottomEnd,
+    colors: [violet, violetDeep],
+  );
+
   static const sky = LinearGradient(
     begin: AlignmentDirectional.topStart,
     end: AlignmentDirectional.bottomEnd,

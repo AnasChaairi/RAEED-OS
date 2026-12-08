@@ -210,7 +210,9 @@ void main() {
 
     await tester.pumpWidget(InboxScope(store: store, child: const MaterialApp(home: Scaffold(body: AnnouncementsList()))));
     await tester.pumpAndSettle();
-    expect(find.text('جديد'), findsOneWidget);
+    // The unread one is the big card at the top.
+    expect(find.textContaining('إخبار جديد'), findsOneWidget);
+    expect(find.text('قراءة'), findsOneWidget);
     await tester.tap(find.text('حفل'));
     await tester.pumpAndSettle();
     expect(store.unreadAnnouncements, isEmpty);

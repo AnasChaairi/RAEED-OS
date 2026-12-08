@@ -69,6 +69,27 @@ class Article {
   /// When parents see it was written.
   DateTime? get shownDate => publishedAt ?? updatedAt ?? createdAt;
 
+  /// About how long it takes to read, in minutes (180 words a minute, at least 1).
+  int get readingMinutes {
+    var words = 0;
+    for (final op in content) {
+      final insert = op is Map ? op['insert'] : null;
+      if (insert is String) words += insert.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length;
+    }
+    return max(1, (words / 180).ceil());
+  }
+
+  /// «5 دقائق قراءة».
+  String get readingLabel {
+    final n = readingMinutes;
+    return switch (n) {
+      1 => 'دقيقة قراءة',
+      2 => 'دقيقتان قراءة',
+      <= 10 => '$n دقائق قراءة',
+      _ => '$n دقيقة قراءة',
+    };
+  }
+
   /// Every picture it uses: the cover and those in the text.
   Set<String> get imagePaths => {?coverPath, ...embeddedImages(content)};
 }

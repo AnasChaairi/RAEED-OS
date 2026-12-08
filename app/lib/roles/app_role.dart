@@ -60,7 +60,7 @@ enum AppRole {
             RoleTab('جدول أطفالي', Icons.event_note_outlined, Icons.event_note),
             RoleTab('رسائل', Icons.forum_outlined, Icons.forum),
             RoleTab('الواجبات', Icons.assignment_outlined, Icons.assignment),
-            RoleTab('إخبارات', Icons.campaign_outlined, Icons.campaign),
+            RoleTab('المستجدات', Icons.campaign_outlined, Icons.campaign),
             RoleTab('حسابي', Icons.person_outline, Icons.person),
           ],
       };
