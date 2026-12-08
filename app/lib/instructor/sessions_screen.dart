@@ -378,8 +378,7 @@ class SessionDetailScreen extends StatelessWidget {
                 ),
               ),
           ],
-          if (store.canRecordInstructorAbsence(s) &&
-              store.runnersOf(s).any((id) => data.absenceOf(s.id, id) == null)) ...[
+          if (store.canRecordInstructorAbsence(s)) ...[
             const SizedBox(height: 8),
             OutlinedButton.icon(
               key: const Key('record-instructor-absence'),
@@ -513,8 +512,24 @@ class SessionDetailScreen extends StatelessWidget {
     final store = InstructorScope.read(context);
     final candidates = [
       for (final id in store.runnersOf(s))
-        if (store.data.absenceOf(s.id, id) == null) (id, store.data.staffNames[id] ?? 'مؤطر'),
+        if (id != store.personId && store.data.absenceOf(s.id, id) == null) (id, store.data.staffNames[id] ?? 'مؤطر'),
     ];
+    if (candidates.isEmpty) {
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('تسجيل غياب مؤطر'),
+          content: Text(
+            store.runnersOf(s).isEmpty
+                ? 'لا يوجد مؤطر مكلّف بهذه الحصة ولا بالفئة. يضيف المشرف العام المؤطرين إلى الفئة من الإعدادات، أو اختر المؤطرين عند تعديل النشاط.'
+                : 'سُجّل غياب كل المؤطرين المكلّفين بهذه الحصة.',
+            key: const Key('no-instructor-to-mark'),
+          ),
+          actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('حسناً'))],
+        ),
+      );
+      return;
+    }
     final result = await showDialog<(String, String?)>(
       context: context,
       builder: (_) => _RecordAbsenceDialog(instructors: candidates),
