@@ -557,7 +557,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.calls, contains('recordInstructorAbsence last-week sara -'));
     expect(find.text('بلا سبب · سجّله مشرف الفئة'), findsOneWidget);
-    expect(find.byKey(const Key('record-instructor-absence')), findsNothing, reason: 'nobody left to mark');
+    await tester.tap(find.byKey(const Key('record-instructor-absence')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('no-instructor-to-mark')), findsOneWidget, reason: 'nobody left to mark');
+    await tester.tap(find.text('حسناً'));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('remove-absence-sara')));
     await tester.pumpAndSettle();
