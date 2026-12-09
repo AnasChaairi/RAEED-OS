@@ -129,7 +129,7 @@ class FakePush extends PushService {
   Stream<PushMessage> get messages => controller.stream;
 
   @override
-  Future<void> register() async => registered++;
+  Future<void> register({bool fromTap = false}) async => registered++;
 
   @override
   Future<void> unregister() async => unregistered++;

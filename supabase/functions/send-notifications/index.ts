@@ -72,6 +72,12 @@ async function send(sa: ServiceAccount, token: string, pushToken: string, row: R
         notification: { title: row.title, body: row.body },
         data,
         android: { priority: "high" },
+        // The web version (iPhone Home Screen app). Urgency high so iOS delivers it right away;
+        // the icon path is on the web app's own site.
+        webpush: {
+          headers: { Urgency: "high" },
+          notification: { icon: "/icons/Icon-192.png", dir: "rtl", lang: "ar" },
+        },
       },
     }),
   });

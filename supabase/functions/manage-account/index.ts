@@ -28,10 +28,19 @@ const ROLES = new Set(["advisor", "instructor", "parent"]);
 // No look-alike characters (0/O, 1/l/I), so a password read aloud or written down works.
 const ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 
+// The web version of the app (RAEED OS in a browser, added to the iPhone Home Screen) calls
+// this from another origin, so the browser asks first (OPTIONS) and needs these headers.
+// Access still depends on the caller's sign-in token, checked below.
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "Content-Type": "application/json" },
+    headers: { ...CORS, "Content-Type": "application/json" },
   });
 }
 
@@ -50,6 +59,7 @@ function temporaryPassword(length = 8) {
 }
 
 Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
   const admin = createClient(

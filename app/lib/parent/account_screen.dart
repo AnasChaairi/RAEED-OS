@@ -76,7 +76,7 @@ class ParentAccountTab extends StatelessWidget {
             alignment: AlignmentDirectional.centerStart,
             child: TextButton.icon(
               key: const Key('enable-push'),
-              onPressed: push.register,
+              onPressed: () => push.register(fromTap: true),
               icon: const Icon(Icons.notifications_active_outlined),
               label: const Text('تفعيل الإشعارات على هذا الهاتف'),
             ),

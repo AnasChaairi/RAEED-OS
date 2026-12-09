@@ -1,0 +1,41 @@
+# Builds the web version of RAEED OS (the iPhone Home Screen app) on every change to main,
+# and publishes it to Firebase Hosting (https://raeed-os.web.app) once the secret below is set.
+#
+# Repository settings → Secrets and variables → Actions:
+#   secret   FIREBASE_SERVICE_ACCOUNT_RAEED_OS  service account JSON with "Firebase Hosting Admin"
+# The Firebase web app id and VAPID key have defaults in the code; the variables
+# FIREBASE_WEB_APP_ID / FIREBASE_VAPID_KEY override them if ever needed.
+name: Web app
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", ".github/workflows/web-deploy.yml"]
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    env:
+      FIREBASE_WEB_APP_ID: ${{ vars.FIREBASE_WEB_APP_ID }}
+      FIREBASE_VAPID_KEY: ${{ vars.FIREBASE_VAPID_KEY }}
+      HAS_DEPLOY_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_RAEED_OS != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: tool/build_web.sh
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        if: env.HAS_DEPLOY_KEY == 'true'
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_RAEED_OS }}
+          projectId: raeed-os
+          channelId: live
+          entryPoint: app
