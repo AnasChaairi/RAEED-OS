@@ -1,6 +1,6 @@
 # RAEED OS app
 
-Flutter app for Android and iPhone. Arabic only, right to left, on the Supabase project in Frankfurt.
+Flutter app for Android and iPhone, plus a web version for iPhones (added to the Home Screen). Arabic only, right to left, on the Supabase project in Frankfurt.
 
 ## Run it
 
@@ -14,6 +14,28 @@ flutter analyze
 
 The Supabase address and publishable key are in `lib/config.dart`. To point at another project:
 `flutter run --dart-define=SUPABASE_URL=… --dart-define=SUPABASE_PUBLISHABLE_KEY=…`
+
+## Web version (iPhone Home Screen app)
+
+The same app builds for the browser. Parents and staff with an iPhone open the link in Safari,
+tap Share → «إضافة إلى الشاشة الرئيسية», and رائد then opens full screen from its own icon.
+
+```sh
+FIREBASE_WEB_APP_ID=… FIREBASE_VAPID_KEY=… tool/build_web.sh   # → build/web
+firebase deploy --only hosting                                    # → https://raeed-os.web.app
+```
+
+- `web/` holds the page, the manifest (name «رائد - RAEED OS», RTL, icons from the Play icon) and
+  `firebase-messaging-sw.js`, which shows notifications while the app is closed.
+- Notifications on iPhone need iOS 16.4+ and the app opened from the Home Screen icon; Safari only
+  asks after a tap, so `lib/notifications/web_push_banner.dart` shows a «تفعيل» strip (or the Home
+  Screen hint) above the tabs. The token is stored with platform `web`
+  (migration `20261211000000_web_push.sql`).
+- Without the two Firebase values the web app works, just without notifications.
+- Android-only bits are skipped on the web: the calendar intent in `parent/schedule_screen.dart` and
+  the local notification channel in `notifications/push.dart`.
+- `.github/workflows/web-deploy.yml` builds on every change to main and deploys to Firebase
+  Hosting once the `FIREBASE_SERVICE_ACCOUNT_RAEED_OS` secret is set.
 
 ## How sign-in works
 

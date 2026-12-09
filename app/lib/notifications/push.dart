@@ -8,6 +8,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config.dart';
+import '../web/browser.dart';
 
 /// A notification that arrived while the app was open.
 class PushMessage {
@@ -37,8 +38,10 @@ abstract class PushService extends ChangeNotifier {
   /// in the phone's notification bar either way.
   Stream<PushMessage> get messages;
 
-  /// Asks for permission if needed and registers this phone for the signed-in person.
-  Future<void> register();
+  /// Asks for permission if needed and registers this phone for the signed-in person. In the
+  /// web app, browsers (iPhone above all) only ask from a tap, so [fromTap] says whether the
+  /// person just tapped a button; otherwise the app only registers if already allowed.
+  Future<void> register({bool fromTap = false});
 
   /// Before signing out: this phone stops receiving the person's notifications.
   Future<void> unregister();
@@ -53,7 +56,7 @@ class NoPush extends PushService {
   Stream<PushMessage> get messages => const Stream.empty();
 
   @override
-  Future<void> register() async {}
+  Future<void> register({bool fromTap = false}) async {}
 
   @override
   Future<void> unregister() async {}
@@ -129,12 +132,13 @@ class FirebasePush extends PushService {
   /// Starts Firebase when this build has a project. Returns [NoPush] otherwise, or when
   /// Firebase fails to start.
   static Future<PushService> create(SupabaseClient db) async {
-    if (!AppConfig.pushConfigured || kIsWeb) return NoPush();
+    if (!AppConfig.pushConfigured) return NoPush();
+    if (kIsWeb && (!AppConfig.webPushConfigured || !Browser.notificationsSupported)) return NoPush();
     try {
       await Firebase.initializeApp(
         options: const FirebaseOptions(
           apiKey: AppConfig.firebaseApiKey,
-          appId: AppConfig.firebaseAppId,
+          appId: kIsWeb ? AppConfig.firebaseWebAppId : AppConfig.firebaseAppId,
           messagingSenderId: AppConfig.firebaseSenderId,
           projectId: AppConfig.firebaseProjectId,
         ),
@@ -153,29 +157,28 @@ class FirebasePush extends PushService {
   Stream<PushMessage> get messages => _messages.stream;
 
   @override
-  Future<void> register() async {
+  Future<void> register({bool fromTap = false}) async {
     try {
       final messaging = FirebaseMessaging.instance;
-      final settings = await messaging.requestPermission();
-      _state = switch (settings.authorizationStatus) {
-        AuthorizationStatus.authorized || AuthorizationStatus.provisional => PushState.on,
-        AuthorizationStatus.denied => PushState.denied,
-        _ => PushState.unknown,
-      };
+      _state = kIsWeb ? await _webPermission(fromTap) : await _phonePermission(messaging);
       notifyListeners();
       if (_state != PushState.on) return;
       if (!_started) {
         _started = true;
-        await _startLocal();
+        if (!kIsWeb) await _startLocal();
         FirebaseMessaging.onMessage.listen((m) {
           final n = m.notification;
           if (n == null) return;
-          _showOnPhone(n.title ?? '', n.body ?? '');
+          if (kIsWeb) {
+            Browser.showNotification(n.title ?? '', n.body ?? '');
+          } else {
+            _showOnPhone(n.title ?? '', n.body ?? '');
+          }
           _messages.add(PushMessage(title: n.title ?? '', body: n.body ?? ''));
         });
         messaging.onTokenRefresh.listen(_save);
       }
-      final token = await messaging.getToken();
+      final token = await messaging.getToken(vapidKey: kIsWeb ? AppConfig.firebaseVapidKey : null);
       if (token != null) await _save(token);
     } catch (e) {
       // No connection or no Play services: try again next time the app opens.
@@ -183,12 +186,39 @@ class FirebasePush extends PushService {
     }
   }
 
+  Future<PushState> _phonePermission(FirebaseMessaging messaging) async {
+    final settings = await messaging.requestPermission();
+    return switch (settings.authorizationStatus) {
+      AuthorizationStatus.authorized || AuthorizationStatus.provisional => PushState.on,
+      AuthorizationStatus.denied => PushState.denied,
+      _ => PushState.unknown,
+    };
+  }
+
+  /// The browser's own question comes first, with nothing awaited before it: Safari only
+  /// shows it while the tap is still fresh.
+  Future<PushState> _webPermission(bool fromTap) async {
+    var permission = Browser.notificationPermission;
+    if (permission == 'default' && fromTap) permission = await Browser.requestNotificationPermission();
+    return switch (permission) {
+      'granted' => PushState.on,
+      'denied' => PushState.denied,
+      _ => PushState.unknown,
+    };
+  }
+
+  static String get _platform => kIsWeb
+      ? 'web'
+      : defaultTargetPlatform == TargetPlatform.iOS
+          ? 'ios'
+          : 'android';
+
   Future<void> _save(String token) async {
     _token = token;
     if (_db.auth.currentUser == null) return;
     await _db.rpc<void>(
       'register_device',
-      params: {'p_token': token, 'p_platform': defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android'},
+      params: {'p_token': token, 'p_platform': _platform},
     );
   }
 

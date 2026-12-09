@@ -22,6 +22,7 @@ import '../messages/messages_screens.dart';
 import '../notifications/announcements.dart';
 import '../notifications/inbox.dart';
 import '../notifications/push.dart';
+import '../notifications/web_push_banner.dart';
 import '../parent/account_screen.dart';
 import '../parent/parent_store.dart';
 import '../parent/schedule_screen.dart';
@@ -241,6 +242,7 @@ class _HomeShellState extends State<HomeShell> {
       body: Column(
         children: [
           AnnouncementBanner(canDelete: widget.role == AppRole.advisor),
+          const WebPushBanner(),
           Expanded(
             child: IndexedStack(
               index: _index,
