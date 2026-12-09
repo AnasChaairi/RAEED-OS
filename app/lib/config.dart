@@ -31,9 +31,15 @@ abstract final class AppConfig {
   // The web version (iPhone Home Screen app) is its own app in the Firebase project raeed-os:
   // Project settings → Your apps → Web app id, and Cloud Messaging → Web Push certificates →
   // key pair (the VAPID key). Neither is secret. With either empty the web app runs without
-  // notifications. Also set in web/firebase-config.js, for the service worker.
-  static const firebaseWebAppId = String.fromEnvironment('FIREBASE_WEB_APP_ID');
-  static const firebaseVapidKey = String.fromEnvironment('FIREBASE_VAPID_KEY');
+  // notifications. The app id is also in web/firebase-config.js, for the service worker.
+  static const firebaseWebAppId = String.fromEnvironment(
+    'FIREBASE_WEB_APP_ID',
+    defaultValue: '1:765815959359:web:586cea71e09794992e6d8a',
+  );
+  static const firebaseVapidKey = String.fromEnvironment(
+    'FIREBASE_VAPID_KEY',
+    defaultValue: 'BJk7sgu9AbjQXJZr5XSH-ymlMKJKK0NZT0V-MtNcVpzqi8JrHeX7JbFh2UOnJC494TTYrXACaBNrOhjUTyvWaZ8',
+  );
 
   static bool get webPushConfigured => firebaseWebAppId != '' && firebaseVapidKey != '';
 }

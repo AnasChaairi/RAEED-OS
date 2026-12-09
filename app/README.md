@@ -21,8 +21,8 @@ The same app builds for the browser. Parents and staff with an iPhone open the l
 tap Share → «إضافة إلى الشاشة الرئيسية», and رائد then opens full screen from its own icon.
 
 ```sh
-FIREBASE_WEB_APP_ID=… FIREBASE_VAPID_KEY=… tool/build_web.sh   # → build/web
-firebase deploy --only hosting                                    # → https://raeed-os.web.app
+tool/build_web.sh                  # → build/web
+firebase deploy --only hosting     # → https://raeed-os.web.app
 ```
 
 - `web/` holds the page, the manifest (name «رائد - RAEED OS», RTL, icons from the Play icon) and
@@ -31,7 +31,8 @@ firebase deploy --only hosting                                    # → https://
   asks after a tap, so `lib/notifications/web_push_banner.dart` shows a «تفعيل» strip (or the Home
   Screen hint) above the tabs. The token is stored with platform `web`
   (migration `20261211000000_web_push.sql`).
-- Without the two Firebase values the web app works, just without notifications.
+- The Firebase web app id and VAPID key («RAEED OS Web») are defaults in `lib/config.dart` and
+  `web/firebase-config.js`.
 - Android-only bits are skipped on the web: the calendar intent in `parent/schedule_screen.dart` and
   the local notification channel in `notifications/push.dart`.
 - `.github/workflows/web-deploy.yml` builds on every change to main and deploys to Firebase

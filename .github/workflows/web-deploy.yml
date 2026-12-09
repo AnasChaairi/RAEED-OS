@@ -3,8 +3,8 @@
 #
 # Repository settings → Secrets and variables → Actions:
 #   secret   FIREBASE_SERVICE_ACCOUNT_RAEED_OS  service account JSON with "Firebase Hosting Admin"
-#   variable FIREBASE_WEB_APP_ID                web app id from the Firebase console
-#   variable FIREBASE_VAPID_KEY                 Cloud Messaging → Web Push certificates key pair
+# The Firebase web app id and VAPID key have defaults in the code; the variables
+# FIREBASE_WEB_APP_ID / FIREBASE_VAPID_KEY override them if ever needed.
 name: Web app
 
 on:
